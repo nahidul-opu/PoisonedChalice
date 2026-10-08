@@ -7,14 +7,17 @@ Attack-specific CLI args go in `add_args(parser)`; they are available as
 those args (e.g. MINK20).
 """
 import argparse
+import logging
 import sys
 import time
 from types import SimpleNamespace
 
 import torch
 from tqdm.auto import tqdm
+from tqdm.contrib.logging import logging_redirect_tqdm
 
 from .data import LANGUAGES, load_hf_token, load_split
+from .log import setup_logging
 from .metrics import auc_roc, caught_members, threshold_at_fpr, tpr_at_fpr
 from .model import default_max_length, get_device, load_model, model_name
 from .novelty import all_s_nov, caught_series, load_novelty, novelty_path, s_nov, update_novelty
@@ -23,6 +26,8 @@ from .reporting import (
     upsert_results,
 )
 from .utils import PROJECT_ROOT, append_scores, read_scores, submission_path, timestamp
+
+logger = logging.getLogger(__name__)
 
 
 def build_parser(description: str) -> argparse.ArgumentParser:
@@ -65,35 +70,48 @@ def run_attack(attack, score_fn, add_args=None, argv=None) -> None:
         add_args(parser)
     args = parser.parse_args(argv)
     attack = attack(args) if callable(attack) else attack
-    token = load_hf_token(args.config)
-    device = get_device()
     name = model_name(args.model)
     eval_set = eval_set_name(args)
+    length_tag = f"_len{args.max_length}" if args.max_length else ""
+    run_name = f"{name}_{attack}_{args.split}_{eval_set}{length_tag}"
+
+    # One log per run (same stem as the submission file), appended on resume.
+    setup_logging(PROJECT_ROOT / "Logs" / f"{run_name}.log")
+    logger.info("=== %s | args: %s", attack, vars(args))
+    try:
+        _run(attack, score_fn, args, name, eval_set, run_name)
+    except Exception:
+        logger.exception("%s failed", attack)
+        raise
+
+
+def _run(attack, score_fn, args, name, eval_set, run_name) -> None:
+    token = load_hf_token(args.config)
+    device = get_device()
 
     # The submission file is the run's output, saved after every batch.
     # Exists and complete: skip (or re-score with --overwrite). Exists and partial: resume.
-    length_tag = f"_len{args.max_length}" if args.max_length else ""
-    submission_file = submission_path(f"{name}_{attack}_{args.split}_{eval_set}{length_tag}")
+    submission_file = submission_path(run_name)
     df = load_split(args.languages, args.split, args.cache_dir, token, args.sample_limit)
     done = read_scores(submission_file)
     complete = len(done) > 0 and df.index.isin(list(done)).all()
     if complete and args.overwrite:
-        print(f"--overwrite: re-scoring {submission_file.name}")
+        logger.info("=== overwrite: re-scoring %s ===", submission_file.name)
         submission_file.unlink()
         done = {}
     elif complete:
-        print(f"{attack} already complete: {submission_file}\n"
-              "Nothing to do. Pass --overwrite to score again.")
+        logger.info("%s already complete: %s. Nothing to do; pass --overwrite to score again.",
+                    attack, submission_file)
         return
     elif done:
-        print(f"Resuming {submission_file.name}: {len(done)}/{len(df)} files already scored")
+        logger.info("Resuming %s: %d/%d files already scored", submission_file.name, len(done), len(df))
     todo = df.index[~df.index.isin(list(done))]
 
     tokenizer, model = load_model(args.model, device, token)
     max_length = args.max_length or default_max_length(model, tokenizer)
     dtype = str(next(model.parameters()).dtype).replace("torch.", "")
-    print(f"model={args.model} device={device} dtype={dtype} max_length={max_length} "
-          f"split={args.split} eval_set={eval_set} attack={attack} n={len(df)} to_score={len(todo)}")
+    logger.info("model=%s device=%s dtype=%s max_length=%s split=%s eval_set=%s attack=%s n=%d to_score=%d",
+                args.model, device, dtype, max_length, args.split, eval_set, attack, len(df), len(todo))
     ctx = SimpleNamespace(model=model, tokenizer=tokenizer, device=device, max_length=max_length, args=args)
 
     # Score the remaining files, appending each batch to the submission file
@@ -102,15 +120,23 @@ def run_attack(attack, score_fn, add_args=None, argv=None) -> None:
     texts = df.loc[todo, "content"].tolist()
     peak = 0.0
     start = time.perf_counter()
-    for i in tqdm(range(0, len(texts), args.batch_size), desc=f"Scoring ({attack})"):
-        append_scores(submission_file, todo[i:i + args.batch_size], score_fn(texts[i:i + args.batch_size], ctx))
-        peak = max(peak, _peak_mem_mb(device))
+    n_done = len(done)
+    next_pct = 10 * (100 * n_done // len(df) // 10 + 1)  # first 10% step not yet reached
+    with logging_redirect_tqdm():
+        for i in tqdm(range(0, len(texts), args.batch_size), desc=f"Scoring ({attack})"):
+            batch_ids = todo[i:i + args.batch_size]
+            append_scores(submission_file, batch_ids, score_fn(texts[i:i + args.batch_size], ctx))
+            peak = max(peak, _peak_mem_mb(device))
+            n_done += len(batch_ids)
+            while 100 * n_done / len(df) >= next_pct:  # readable progress for batch-job logs
+                logger.info("scored %s/%s (%d%%)", f"{n_done:,}", f"{len(df):,}", next_pct)
+                next_pct += 10
     ms_per_sample = 1000 * (time.perf_counter() - start) / max(len(texts), 1)  # this session only
     df["membership_score"] = df.index.map(read_scores(submission_file)).astype(float)
-    print(f"Submission: {submission_file}")
+    logger.info("Submission: %s", submission_file)
 
     if "label" not in df.columns or df["label"].isna().all():
-        print("No labels in this split: skipping metrics, novelty, figures and tables.")
+        logger.warning("No labels in this split: skipping metrics, novelty, figures and tables.")
         return
 
     # Metrics per language + overall
@@ -132,7 +158,7 @@ def run_attack(attack, score_fn, add_args=None, argv=None) -> None:
     snov, n_ref = s_nov(caught, novelty, exclude=attack)
     if not args.no_novelty_update:
         novelty = update_novelty(novelty, attack, caught, nov_path)
-        print(f"Novelty baseline: {nov_path}")
+        logger.info("Novelty baseline: %s", nov_path)
 
     results_file = results_path(PROJECT_ROOT, name)
     results = upsert_results(load_results(results_file), rows)
@@ -140,14 +166,14 @@ def run_attack(attack, score_fn, add_args=None, argv=None) -> None:
     loo[attack] = (snov, n_ref)
     results = refresh_s_nov(results, args.split, eval_set, loo)
     save_results(results, results_file)
-    print(f"Results: {results_file}")
+    logger.info("Results: %s", results_file)
 
     # Figures and tables
     for path in save_roc_figure(PROJECT_ROOT, name, attack, args.split, eval_set, df):
-        print(f"Figure: {path}")
+        logger.info("Figure: %s", path)
     for path in save_results_table(PROJECT_ROOT, name, args.split, eval_set, results):
-        print(f"Table: {path}")
+        logger.info("Table: %s", path)
 
     overall = rows[0]
-    print(f"\n{attack}: AUC={overall['auc_roc']:.4f}  TPR@1%FPR={overall['tpr_at_1pct_fpr']:.4f}  "
-          f"S_nov={snov:.4f} (N={n_ref})  S_final={0.5 * (overall['auc_roc'] + snov):.4f}")
+    logger.info("%s: AUC=%.4f  TPR@1%%FPR=%.4f  S_nov=%.4f (N=%d)  S_final=%.4f", attack, overall["auc_roc"],
+                overall["tpr_at_1pct_fpr"], snov, n_ref, 0.5 * (overall["auc_roc"] + snov))

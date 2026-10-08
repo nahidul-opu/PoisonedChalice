@@ -9,10 +9,13 @@ FPR). `k_i` and `N` are recomputed on every write.
 An attack is always scored against the *other* columns (leave-one-out), since
 the competition's reference set never contains your own submission.
 """
+import logging
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
+
+logger = logging.getLogger(__name__)
 
 META_COLS = ["language", "k_i", "N"]
 
@@ -69,6 +72,8 @@ def update_novelty(novelty: pd.DataFrame, attack: str, caught: pd.Series, path: 
     novelty = novelty[["language"] + attacks + ["k_i", "N"]]
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     novelty.to_csv(path)
+    logger.info("Novelty reference set: N=%d attacks (%s), |T|=%d members",
+                len(attacks), ", ".join(attacks), len(novelty))
     return novelty
 
 
