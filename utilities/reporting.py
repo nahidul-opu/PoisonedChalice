@@ -10,7 +10,6 @@ import pandas as pd  # noqa: E402
 
 from .data import LANGUAGES  # noqa: E402
 from .metrics import TARGET_FPR, roc_points  # noqa: E402
-from .utils import timestamp  # noqa: E402
 
 RESULT_KEY = ["attack", "split", "eval_set", "language"]
 RESULT_COLS = RESULT_KEY + [
@@ -26,7 +25,7 @@ def results_path(root: Path, model: str) -> Path:
 
 def load_results(path: Path) -> pd.DataFrame:
     if Path(path).exists():
-        return pd.read_csv(path)
+        return pd.read_csv(path).reindex(columns=RESULT_COLS)
     return pd.DataFrame(columns=RESULT_COLS)
 
 
@@ -93,7 +92,7 @@ def save_roc_figure(root: Path, model: str, attack: str, split: str, eval_set: s
     axes[0].set(xlim=(0, 1), ylim=(0, 1), title=f"{attack} on {model} ({split})")
     axes[1].set(xscale="log", yscale="log", xlim=(1e-3, 1), ylim=(1e-3, 1), title="Log scale (1% FPR marked)")
     axes[1].legend(loc="lower right", fontsize=8)
-    stem = Path(root) / "Figures" / f"{model}_{attack}_{split}_{eval_set}_roc_{timestamp()}"
+    stem = Path(root) / "Figures" / f"{model}_{attack}_{split}_{eval_set}_roc"
     return _save_fig(fig, stem)
 
 
@@ -113,7 +112,7 @@ def results_table(results: pd.DataFrame, split: str, eval_set: str) -> pd.DataFr
 
 def save_results_table(root: Path, model: str, split: str, eval_set: str, results: pd.DataFrame) -> list:
     table = results_table(results, split, eval_set)
-    stem = Path(root) / "Tables" / f"{model}_{split}_{eval_set}_results_{timestamp()}"
+    stem = Path(root) / "Tables" / f"{model}_{split}_{eval_set}_results"
     stem.parent.mkdir(parents=True, exist_ok=True)
 
     tex_path = stem.with_suffix(".tex")

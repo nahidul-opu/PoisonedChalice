@@ -9,10 +9,8 @@ those args (e.g. MINK20).
 import argparse
 import sys
 import time
-from pathlib import Path
 from types import SimpleNamespace
 
-import numpy as np
 import torch
 from tqdm.auto import tqdm
 
@@ -21,10 +19,10 @@ from .metrics import auc_roc, caught_members, threshold_at_fpr, tpr_at_fpr
 from .model import default_max_length, get_device, load_model, model_name
 from .novelty import all_s_nov, caught_series, load_novelty, novelty_path, s_nov, update_novelty
 from .reporting import (
-    load_results, refresh_s_nov, results_path, save_results, save_results_table,
-    save_roc_figure, upsert_results,
+    load_results, refresh_s_nov, results_path, save_results, save_results_table, save_roc_figure,
+    upsert_results,
 )
-from .utils import PROJECT_ROOT, generate_submission_filename, timestamp
+from .utils import PROJECT_ROOT, append_scores, read_scores, submission_path, timestamp
 
 
 def build_parser(description: str) -> argparse.ArgumentParser:
@@ -39,6 +37,9 @@ def build_parser(description: str) -> argparse.ArgumentParser:
     p.add_argument("--config", default=str(PROJECT_ROOT / "config.json"), help="JSON with hf_token")
     p.add_argument("--no-novelty-update", action="store_true",
                    help="score S_nov against the reference set without adding this attack to it")
+    p.add_argument("--overwrite", action="store_true",
+                   help="re-score from scratch if the submission file is already complete "
+                        "(a partial file is always resumed)")
     return p
 
 
@@ -69,39 +70,53 @@ def run_attack(attack, score_fn, add_args=None, argv=None) -> None:
     name = model_name(args.model)
     eval_set = eval_set_name(args)
 
+    # The submission file is the run's output, saved after every batch.
+    # Exists and complete: skip (or re-score with --overwrite). Exists and partial: resume.
+    length_tag = f"_len{args.max_length}" if args.max_length else ""
+    submission_file = submission_path(f"{name}_{attack}_{args.split}_{eval_set}{length_tag}")
     df = load_split(args.languages, args.split, args.cache_dir, token, args.sample_limit)
+    done = read_scores(submission_file)
+    complete = len(done) > 0 and df.index.isin(list(done)).all()
+    if complete and args.overwrite:
+        print(f"--overwrite: re-scoring {submission_file.name}")
+        submission_file.unlink()
+        done = {}
+    elif complete:
+        print(f"{attack} already complete: {submission_file}\n"
+              "Nothing to do. Pass --overwrite to score again.")
+        return
+    elif done:
+        print(f"Resuming {submission_file.name}: {len(done)}/{len(df)} files already scored")
+    todo = df.index[~df.index.isin(list(done))]
+
     tokenizer, model = load_model(args.model, device, token)
     max_length = args.max_length or default_max_length(model, tokenizer)
     dtype = str(next(model.parameters()).dtype).replace("torch.", "")
     print(f"model={args.model} device={device} dtype={dtype} max_length={max_length} "
-          f"split={args.split} eval_set={eval_set} attack={attack} n={len(df)}")
+          f"split={args.split} eval_set={eval_set} attack={attack} n={len(df)} to_score={len(todo)}")
     ctx = SimpleNamespace(model=model, tokenizer=tokenizer, device=device, max_length=max_length, args=args)
 
-    # Score
+    # Score the remaining files, appending each batch to the submission file
     if device.type == "cuda":
         torch.cuda.reset_peak_memory_stats()
-    texts = df["content"].tolist()
-    scores, peak = [], 0.0
+    texts = df.loc[todo, "content"].tolist()
+    peak = 0.0
     start = time.perf_counter()
     for i in tqdm(range(0, len(texts), args.batch_size), desc=f"Scoring ({attack})"):
-        scores.extend(score_fn(texts[i:i + args.batch_size], ctx))
+        append_scores(submission_file, todo[i:i + args.batch_size], score_fn(texts[i:i + args.batch_size], ctx))
         peak = max(peak, _peak_mem_mb(device))
-    ms_per_sample = 1000 * (time.perf_counter() - start) / max(len(texts), 1)
-    df["membership_score"] = np.asarray(scores, dtype=float)
-
-    # 1. Submission (competition format: sample_id, membership_score)
-    submission_file = generate_submission_filename(f"{name}_{attack}")
-    df.to_csv(submission_file, columns=["membership_score"])
+    ms_per_sample = 1000 * (time.perf_counter() - start) / max(len(texts), 1)  # this session only
+    df["membership_score"] = df.index.map(read_scores(submission_file)).astype(float)
     print(f"Submission: {submission_file}")
 
     if "label" not in df.columns or df["label"].isna().all():
         print("No labels in this split: skipping metrics, novelty, figures and tables.")
         return
 
-    # 2. Metrics per language + overall
+    # Metrics per language + overall
     common = dict(attack=attack, split=args.split, eval_set=eval_set, max_length=max_length, dtype=dtype,
                   ms_per_sample=ms_per_sample, peak_mem_mb=peak, timestamp=timestamp(),
-                  submission_file=str(Path(submission_file).relative_to(PROJECT_ROOT)))
+                  submission_file=str(submission_file.relative_to(PROJECT_ROOT)))
     rows = []
     for lan, g in [("ALL", df)] + list(df.groupby("language")):
         labels, s = g["label"], g["membership_score"]
@@ -109,7 +124,7 @@ def run_attack(attack, score_fn, add_args=None, argv=None) -> None:
                          auc_roc=auc_roc(labels, s), tpr_at_1pct_fpr=tpr_at_fpr(labels, s),
                          threshold_1pct_fpr=threshold_at_fpr(labels, s)))
 
-    # 3. Novelty (S_nov against the other reference attacks, then update the running file)
+    # Novelty (S_nov against the other reference attacks, then update the running file)
     members = df.loc[df["label"].fillna(False).astype(bool), "language"]
     nov_path = novelty_path(PROJECT_ROOT, name, args.split, eval_set)
     novelty = load_novelty(nov_path, members)
@@ -127,7 +142,7 @@ def run_attack(attack, score_fn, add_args=None, argv=None) -> None:
     save_results(results, results_file)
     print(f"Results: {results_file}")
 
-    # 4. Figures and tables
+    # Figures and tables
     for path in save_roc_figure(PROJECT_ROOT, name, attack, args.split, eval_set, df):
         print(f"Figure: {path}")
     for path in save_results_table(PROJECT_ROOT, name, args.split, eval_set, results):

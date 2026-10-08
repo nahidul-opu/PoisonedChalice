@@ -1,3 +1,4 @@
+import math
 from datetime import datetime
 from pathlib import Path
 from typing import Optional
@@ -7,14 +8,14 @@ SUBMISSION_DIR = PROJECT_ROOT / "submission"
 
 
 def timestamp() -> str:
-    """Datetime stamp used to make output file names unique."""
+    """Datetime stamp recorded in Results (not used in file names)."""
     return datetime.now().strftime("%Y%m%d_%H%M%S_%f")
 
 
 def generate_submission_filename(custom: Optional[str] = None, ext: str = "csv") -> str:
-    """Return a unique, datetime-stamped path inside the submission folder.
+    """Return a path inside the submission folder (no timestamp; re-runs overwrite).
 
-    Format: <project>/submission/submission[_<custom>]_<YYYYmmdd_HHMMSS_ffffff>.<ext>
+    Format: <project>/submission/submission[_<custom>].<ext>
     The submission folder is created if it does not exist.
     """
     SUBMISSION_DIR.mkdir(parents=True, exist_ok=True)
@@ -22,5 +23,47 @@ def generate_submission_filename(custom: Optional[str] = None, ext: str = "csv")
     if custom:
         custom = custom.replace(" ", "_").replace("/", "_")
         parts.append(custom)
-    parts.append(timestamp())
     return str(SUBMISSION_DIR / f"{'_'.join(parts)}.{ext.lstrip('.')}")
+
+
+def submission_path(custom: str) -> Path:
+    """Fixed submission path, so an interrupted run resumes into the same file."""
+    SUBMISSION_DIR.mkdir(parents=True, exist_ok=True)
+    return SUBMISSION_DIR / f"submission_{custom.replace(' ', '_').replace('/', '_')}.csv"
+
+
+def read_scores(path: Path) -> dict:
+    """Scores saved so far in a submission file: {sample_id: score}.
+
+    A half-written last line (run killed mid-write) is ignored.
+    """
+    path = Path(path)
+    if not path.exists():
+        return {}
+    text = path.read_text()
+    lines = text.split("\n")[1:]
+    if not text.endswith("\n"):
+        lines = lines[:-1]
+    scores = {}
+    for line in lines:
+        if line:
+            sample_id, score = line.rsplit(",", 1)
+            scores[sample_id] = float(score) if score else float("nan")
+    return scores
+
+
+def append_scores(path: Path, sample_ids, scores) -> None:
+    """Append one batch to the submission file (header written on first use)."""
+    path = Path(path)
+    lines = "".join(f"{sid},{'' if math.isnan(s) else repr(float(s))}\n" for sid, s in zip(sample_ids, scores))
+    if not path.exists() or path.stat().st_size == 0:
+        lines = "sample_id,membership_score\n" + lines
+    else:
+        with open(path, "rb") as f:
+            f.seek(-1, 2)
+            complete = f.read(1) == b"\n"
+        if not complete:  # drop a half-written line before appending
+            text = path.read_bytes()
+            path.write_bytes(text[: text.rfind(b"\n") + 1])
+    with open(path, "a") as f:
+        f.write(lines)
