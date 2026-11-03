@@ -5,6 +5,7 @@
   "slurm": {
     "account": "def-yourpi",
     "mail_user": "you@example.com",
-    "mail_type": "END,FAIL"
+    "mail_type": "END,FAIL",
+    "venv": ".venv-hpc"
   }
 }

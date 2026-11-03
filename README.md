@@ -131,7 +131,7 @@ mkdir -p slurm/logs
 MODEL=bigcode/starcoder2-3b bash slurm/prefetch.sh
 ```
 
-`config.json` is gitignored, so it has to be created on the cluster too. `prefetch.sh` downloads the model into `hf_home` and the dataset into `cache_dir` (by default `.hf_home/` and `.cache/`), because compute nodes usually have no internet. The jobs then run offline from those caches.
+`config.json` is gitignored, so it has to be created on the cluster too. If your venv is not `.venv-hpc`, set `slurm.venv` to its path. `prefetch.sh` downloads the model into `hf_home` and the dataset into `cache_dir` (by default `.hf_home/` and `.cache/`), because compute nodes usually have no internet. The jobs then run offline from those caches.
 
 `submit_baselines.sh` passes `slurm.account` and, if set, `slurm.mail_user` and `slurm.mail_type` to `sbatch`; it stops if the account is missing. The GPU line in `slurm/run_baselines.sh` targets Alliance Nibi (H100); for Grex, swap in its GPU partition.
 
@@ -156,7 +156,7 @@ ATTACKS="mink_attack" SPLITS=validation EXTRA_ARGS="--k 10" MAX_PARALLEL=2 bash 
 | `EXTRA_ARGS` | none (any baseline option, e.g. `--k 10`, `--overwrite`) |
 | `MAX_PARALLEL` | no cap (maximum tasks running at once) |
 | `MODULES` | `python/3.11` (modules to `module load`) |
-| `VENV` | `.venv-hpc` |
+| `VENV` | `slurm.venv` in `config.json`, else `.venv-hpc` |
 | `CONFIG` | `config.json` (settings file) |
 | `HF_HOME` | `hf_home` in `config.json`, else `.hf_home` |
 
