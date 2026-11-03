@@ -1,0 +1,10 @@
+{
+  "hf_token": "hf_...",
+  "cache_dir": ".cache",
+  "hf_home": ".hf_home",
+  "slurm": {
+    "account": "def-yourpi",
+    "mail_user": "you@example.com",
+    "mail_type": "END,FAIL"
+  }
+}

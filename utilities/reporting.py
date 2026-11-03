@@ -1,5 +1,9 @@
 """Results CSV (one per model), figures (pdf+png) and tables (tex+pdf)."""
+import logging
+from contextlib import contextmanager
 from pathlib import Path
+
+from filelock import FileLock, Timeout
 
 import matplotlib
 
@@ -11,6 +15,9 @@ import pandas as pd  # noqa: E402
 from .data import LANGUAGES  # noqa: E402
 from .metrics import TARGET_FPR, roc_points  # noqa: E402
 
+logger = logging.getLogger(__name__)
+LOCK_TIMEOUT_S = 600
+
 RESULT_KEY = ["attack", "split", "eval_set", "language"]
 RESULT_COLS = RESULT_KEY + [
     "n_samples", "n_members", "auc_roc", "tpr_at_1pct_fpr", "threshold_1pct_fpr",
@@ -21,6 +28,22 @@ RESULT_COLS = RESULT_KEY + [
 
 def results_path(root: Path, model: str) -> Path:
     return Path(root) / "Results" / f"{model}.csv"
+
+
+@contextmanager
+def results_lock(path: Path):
+    """Exclusive access to a model's Results CSV and tables (parallel array jobs share them)."""
+    lock = FileLock(f"{path}.lock", timeout=LOCK_TIMEOUT_S)
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    try:
+        lock.acquire(timeout=0)
+    except Timeout:
+        logger.info("Waiting for lock on %s (another job is writing it)", path)
+        lock.acquire()
+    try:
+        yield
+    finally:
+        lock.release()
 
 
 def load_results(path: Path) -> pd.DataFrame:

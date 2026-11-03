@@ -1,21 +1,30 @@
-import json
 from pathlib import Path
 from typing import Iterable, Optional
 
 import pandas as pd
 from datasets import load_dataset
 
+from .config import load_config
+
 DATASET_ID = "Poisoned-Chalice/ICSE-2027-public"
 LANGUAGES = ["Go", "Java", "Python", "Ruby", "Rust"]
 
 
+def eval_set_name(languages: Iterable[str], sample_limit: Optional[int] = None) -> str:
+    """Tag for the evaluated subset (languages, limit), so smoke tests never mix with full runs."""
+    langs = "all" if sorted(languages) == sorted(LANGUAGES) else "-".join(languages)
+    limit = f"_limit{sample_limit}" if sample_limit else ""
+    return f"{langs}{limit}"
+
+
+def run_name(model: str, attack: str, split: str, eval_set: str) -> str:
+    """Stem shared by a run's submission and log files."""
+    return f"{model}_{attack}_{split}_{eval_set}"
+
+
 def load_hf_token(config_path: Path) -> Optional[str]:
-    """Read the HF token from config.json; None if the file is missing."""
-    config_path = Path(config_path)
-    if not config_path.exists():
-        return None
-    with open(config_path) as f:
-        return json.load(f).get("hf_token")
+    """Read the HF token from config.json; None if the file or key is missing."""
+    return load_config(config_path).get("hf_token")
 
 
 def load_split(

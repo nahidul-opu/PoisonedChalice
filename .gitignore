@@ -225,3 +225,7 @@ BaseModels/
 # Local config with secrets (HF token)
 config.json
 CLAUDE.md
+# HPC
+.hf_home/
+.venv-hpc/
+slurm/logs/
