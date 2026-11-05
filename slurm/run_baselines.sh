@@ -20,7 +20,8 @@
 # its submission file when resubmitted.
 #
 # The account and mail settings come from the slurm section of config.json (added by
-# submit_baselines.sh), and hf_home is exported as HF_HOME unless already set.
+# submit_baselines.sh), and hf_home is exported as HF_HOME unless already set. The venv
+# is slurm.venv (default .venv-hpc), unless VENV is set.
 #
 # The defaults below target Alliance Nibi (H100 80GB). For Grex, swap the GPU line
 # for its partition, e.g.:
@@ -45,7 +46,7 @@ MODULES="${MODULES:-python/3.11}"
 PROJECT_DIR="${SLURM_SUBMIT_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 cd "$PROJECT_DIR"
 source "$PROJECT_DIR/slurm/config.sh"
-VENV="${VENV:-$PROJECT_DIR/.venv-hpc}"
+VENV="${VENV:-$(cfg_path slurm.venv .venv-hpc)}"
 
 # Pick this task's (attack, split)
 tasks=()

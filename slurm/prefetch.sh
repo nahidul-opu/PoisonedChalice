@@ -6,12 +6,13 @@
 #
 # Uses the same HF_HOME / dataset cache as slurm/run_baselines.sh: hf_home and cache_dir
 # in config.json (defaults .hf_home/ and .cache/). An HF_HOME in the environment wins.
+# The venv is slurm.venv in config.json (default .venv-hpc/), unless VENV is set.
 set -euo pipefail
 
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 MODEL="${MODEL:-bigcode/starcoder2-3b}"
 source "$PROJECT_DIR/slurm/config.sh"
-VENV="${VENV:-$PROJECT_DIR/.venv-hpc}"
+VENV="${VENV:-$(cfg_path slurm.venv .venv-hpc)}"
 MODULES="${MODULES:-python/3.11}"
 export HF_HOME="${HF_HOME:-$(cfg_path hf_home .hf_home)}"
 
