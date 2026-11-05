@@ -22,7 +22,7 @@ def load_config(path: Path = CONFIG_PATH) -> dict:
         return json.load(f)
 
 
-def config_path(key: str, default: Optional[str], path: Path = CONFIG_PATH) -> Optional[Path]:
+def get_path_setting(key: str, default: Optional[str], path: Path = CONFIG_PATH) -> Optional[Path]:
     """Path setting `key`, relative paths resolved against the project root; `default` if unset."""
     value = load_config(path).get(key) or default
     if value is None:

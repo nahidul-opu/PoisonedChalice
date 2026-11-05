@@ -17,7 +17,7 @@ import sys
 
 import pandas as pd
 
-from utilities.config import CONFIG_PATH, config_path
+from utilities.config import CONFIG_PATH, get_path_setting
 from utilities.data import LANGUAGES, eval_set_name, load_hf_token, load_split, run_name
 from utilities.log import setup_logging
 from utilities.metrics import auc_roc, caught_members
@@ -43,7 +43,7 @@ def parse_args(argv=None):
     p.add_argument("--config", default=str(CONFIG_PATH), help="JSON with hf_token, cache_dir, hf_home")
     p.add_argument("--cache-dir", default=None, help="dataset cache (default: cache_dir in --config, else .cache)")
     args = p.parse_args(argv)
-    args.cache_dir = args.cache_dir or str(config_path("cache_dir", ".cache", args.config))
+    args.cache_dir = args.cache_dir or str(get_path_setting("cache_dir", ".cache", args.config))
     return args
 
 

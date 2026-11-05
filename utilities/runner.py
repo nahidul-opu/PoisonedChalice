@@ -16,7 +16,7 @@ import torch
 from tqdm.auto import tqdm
 from tqdm.contrib.logging import logging_redirect_tqdm
 
-from .config import CONFIG_PATH, config_path
+from .config import CONFIG_PATH, get_path_setting
 from .data import LANGUAGES, eval_set_name, load_hf_token, load_split, run_name
 from .log import setup_logging
 from .metrics import auc_roc, threshold_at_fpr, tpr_at_fpr
@@ -58,7 +58,7 @@ def run_attack(attack, score_fn, add_args=None, argv=None) -> None:
     if add_args is not None:
         add_args(parser)
     args = parser.parse_args(argv)
-    args.cache_dir = args.cache_dir or str(config_path("cache_dir", ".cache", args.config))
+    args.cache_dir = args.cache_dir or str(get_path_setting("cache_dir", ".cache", args.config))
     attack = attack(args) if callable(attack) else attack
     name = model_name(args.model)
     eval_set = eval_set_name(args.languages, args.sample_limit)

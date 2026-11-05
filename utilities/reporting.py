@@ -90,8 +90,8 @@ def save_results(results: pd.DataFrame, path: Path) -> None:
 def _save_fig(fig, stem: Path) -> list:
     stem.parent.mkdir(parents=True, exist_ok=True)
     paths = [stem.with_suffix(".pdf"), stem.with_suffix(".png")]
-    fig.savefig(paths[0], bbox_inches="tight")
-    fig.savefig(paths[1], dpi=200, bbox_inches="tight")
+    fig.savefig(paths[0], dpi=300, bbox_inches="tight")
+    fig.savefig(paths[1], dpi=300, bbox_inches="tight")
     plt.close(fig)
     return paths
 
