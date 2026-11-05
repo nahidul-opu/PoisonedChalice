@@ -1,9 +1,9 @@
 """Estimate S_nov / S_final from finished baseline submissions.
 
 Reads each attack's submission file, finds the members it catches at 1% FPR,
-writes NoveltyBaseline/<model>_<split>_<eval_set>.csv (one 0/1 column per
+writes Output/NoveltyBaseline/<model>_<split>_<eval_set>.csv (one 0/1 column per
 reference attack, k_i, N), and fills s_nov_est / s_final_est / n_ref_attacks
-in Results/<model>.csv. Reference attacks are scored leave-one-out; other
+in Output/Results/<model>.csv. Reference attacks are scored leave-one-out; other
 attacks (e.g. your own method) are scored against all N references.
 
 Usage:
@@ -26,7 +26,7 @@ from utilities.novelty import build_novelty, novelty_path, s_nov
 from utilities.reporting import (
     load_results, refresh_s_nov, results_lock, results_path, save_results, save_results_table,
 )
-from utilities.utils import PROJECT_ROOT, read_scores, submission_path
+from utilities.utils import OUTPUT_DIR, PROJECT_ROOT, read_scores, submission_path
 
 logger = logging.getLogger("compute_novelty")
 
@@ -74,7 +74,7 @@ def main(argv=None) -> None:
     eval_set = eval_set_name(args.languages, args.sample_limit)
     reference = list(dict.fromkeys(args.reference))
     attacks = list(dict.fromkeys(args.attacks or reference))
-    setup_logging(PROJECT_ROOT / "Logs" / f"novelty_{name}_{args.split}_{eval_set}.log")
+    setup_logging(OUTPUT_DIR / "Logs" / f"novelty_{name}_{args.split}_{eval_set}.log")
     logger.info("=== novelty | args: %s", vars(args))
 
     df = load_split(args.languages, args.split, args.cache_dir, load_hf_token(args.config), args.sample_limit)
@@ -86,7 +86,7 @@ def main(argv=None) -> None:
     caught = {a: pd.Series(caught_members(df["label"], s), index=df.index) for a, s in scores.items()}
     members = df.loc[df["label"].fillna(False).astype(bool), "language"]
     novelty = build_novelty(members, {a: caught[a] for a in reference})
-    nov_file = novelty_path(PROJECT_ROOT, name, args.split, eval_set)
+    nov_file = novelty_path(OUTPUT_DIR, name, args.split, eval_set)
     nov_file.parent.mkdir(parents=True, exist_ok=True)
     novelty.to_csv(nov_file)
     logger.info("Novelty baseline: %s (N=%d: %s, |T|=%d members)",
@@ -100,7 +100,7 @@ def main(argv=None) -> None:
         summary.append(dict(attack=attack, reference=attack in reference, auc=auc,
                             caught=int(caught[attack].sum()), s_nov=snov, N=n_ref, s_final=0.5 * (auc + snov)))
 
-    results_file = results_path(PROJECT_ROOT, name)
+    results_file = results_path(OUTPUT_DIR, name)
     with results_lock(results_file):
         results = load_results(results_file)
         have = set(results.loc[(results["split"] == args.split) & (results["eval_set"] == eval_set)
@@ -111,7 +111,7 @@ def main(argv=None) -> None:
                                "S_nov only shown below", attack, results_file.name)
         results = refresh_s_nov(results, args.split, eval_set, loo)
         save_results(results, results_file)
-        table_paths = save_results_table(PROJECT_ROOT, name, args.split, eval_set, results)
+        table_paths = save_results_table(OUTPUT_DIR, name, args.split, eval_set, results)
     logger.info("Results: %s", results_file)
     for path in table_paths:
         logger.info("Table: %s", path)

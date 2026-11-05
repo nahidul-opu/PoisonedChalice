@@ -47,6 +47,6 @@ for split in "${split_list[@]}"; do
 done
 
 cd "$PROJECT_DIR"
-mkdir -p slurm/logs
+mkdir -p Output/slurm_logs
 export SPLITS ATTACKS CONFIG
 sbatch --array="$array" --export=ALL "${sbatch_opts[@]}" "$@" slurm/run_baselines.sh

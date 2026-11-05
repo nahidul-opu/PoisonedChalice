@@ -2,7 +2,7 @@
 
 Built by compute_novelty.py from the finished baseline submissions, never by
 the baseline runs themselves. One CSV per (model, split, eval set) in
-NoveltyBaseline/: rows are the true members; each reference attack owns one
+Output/NoveltyBaseline/: rows are the true members; each reference attack owns one
 0/1 column (1 = caught at 1% FPR); `k_i` and `N` follow.
 
     S_nov = (1/|T|) * sum_{i in M} (1 - k_i / N)

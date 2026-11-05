@@ -5,6 +5,8 @@ from typing import Optional
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 SUBMISSION_DIR = PROJECT_ROOT / "submission"
+# Everything else a run writes (Results, Figures, Tables, NoveltyBaseline, Logs).
+OUTPUT_DIR = PROJECT_ROOT / "Output"
 
 
 def timestamp() -> str:

@@ -2,7 +2,7 @@
 k% least likely tokens in the file. Members have fewer very surprising tokens.
 
 The attack name includes k (e.g. MINK20), so different k values are separate
-baselines in Results/ and NoveltyBaseline/.
+baselines in Output/Results/ and Output/NoveltyBaseline/.
 
 Usage:
     python baseline/mink_attack.py --model bigcode/starcoder2-3b

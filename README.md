@@ -110,9 +110,9 @@ python compute_novelty.py --model bigcode/starcoder2-3b --split validation --ref
 - **Matching the eval set:** pass the same `--languages` and `--sample-limit` as the baseline runs. The script finds their submission files by name and stops with a list if any are missing or incomplete.
 
 What it writes:
-- `NoveltyBaseline/<model>_<split>_<eval_set>.csv`, rebuilt from scratch: one 0/1 column per reference attack, plus `k_i` and `N`
-- `s_nov_est`, `s_final_est` and `n_ref_attacks` in `Results/<model>.csv`
-- the rebuilt table in `Tables/`
+- `Output/NoveltyBaseline/<model>_<split>_<eval_set>.csv`, rebuilt from scratch: one 0/1 column per reference attack, plus `k_i` and `N`
+- `s_nov_est`, `s_final_est` and `n_ref_attacks` in `Output/Results/<model>.csv`
+- the rebuilt table in `Output/Tables/`
 
 Re-running a baseline clears its S_nov columns, so run `compute_novelty.py` again afterwards.
 
@@ -127,7 +127,7 @@ module load python/3.11
 python -m venv .venv-hpc && source .venv-hpc/bin/activate
 pip install -r requirements.txt
 cp config.example.json config.json   # then set hf_token, slurm.account and slurm.mail_user
-mkdir -p slurm/logs
+mkdir -p Output/slurm_logs
 MODEL=bigcode/starcoder2-3b bash slurm/prefetch.sh
 ```
 
@@ -162,8 +162,8 @@ ATTACKS="mink_attack" SPLITS=validation EXTRA_ARGS="--k 10" MAX_PARALLEL=2 bash 
 
 Extra `sbatch` options can follow and win over the config, e.g. `bash slurm/submit_baselines.sh --time=04:00:00`.
 
-- **Job output:** goes to `slurm/logs/<job>-<array id>_<task>.out`. Each attack's own log is in `Logs/`.
-- **Shared files:** parallel tasks share `Results/<model>.csv` and `Tables/`, so they write them under a file lock (`Results/<model>.csv.lock`).
+- **Job output:** goes to `Output/slurm_logs/<job>-<array id>_<task>.out`. Each attack's own log is in `Output/Logs/`.
+- **Shared files:** parallel tasks share `Output/Results/<model>.csv` and `Output/Tables/`, so they write them under a file lock (`Output/Results/<model>.csv.lock`).
 - **Time limit or crash:** resubmit, and every task resumes from its submission file.
 - **Out of memory on long files:** resubmit with a smaller `BATCH_SIZE`.
 - **After the array finishes:** run `compute_novelty.py` for each split.
@@ -173,11 +173,11 @@ Extra `sbatch` options can follow and win over the config, e.g. `bash slurm/subm
 | Folder | Contents |
 |---|---|
 | `submission/` | competition submission CSV: `sample_id, membership_score`, saved after every batch |
-| `Results/<model>.csv` | AUC-ROC, TPR@1%FPR, runtime and memory per attack, overall and per language. S_nov and S_final are filled by `compute_novelty.py` |
-| `Figures/` | ROC curves (PDF + PNG), one per model, attack, split and eval set |
-| `Tables/` | results table for each model, split and eval set (LaTeX + PDF) |
-| `NoveltyBaseline/` | written by `compute_novelty.py`: which members each reference attack caught at 1% FPR, plus `k_i` and `N` |
-| `Logs/` | one log per run (same name as its submission file) plus `novelty_*.log`, appended on resume, with progress every 10% and any traceback |
+| `Output/Results/<model>.csv` | AUC-ROC, TPR@1%FPR, runtime and memory per attack, overall and per language. S_nov and S_final are filled by `compute_novelty.py` |
+| `Output/Figures/` | ROC curves (PDF + PNG), one per model, attack, split and eval set |
+| `Output/Tables/` | results table for each model, split and eval set (LaTeX + PDF) |
+| `Output/NoveltyBaseline/` | written by `compute_novelty.py`: which members each reference attack caught at 1% FPR, plus `k_i` and `N` |
+| `Output/Logs/` | one log per run (same name as its submission file) plus `novelty_*.log`, appended on resume, with progress every 10% and any traceback |
 
 File names have no timestamps, so re-runs overwrite the figures and tables. Logs are the exception: they are appended to.
 

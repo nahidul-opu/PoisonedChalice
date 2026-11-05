@@ -228,4 +228,6 @@ CLAUDE.md
 # HPC
 .hf_home/
 .venv-hpc/
-slurm/logs/
+
+# Run outputs (submission/ is kept separately)
+Output/slurm_logs

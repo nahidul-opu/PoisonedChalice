@@ -24,7 +24,7 @@ from .model import default_max_length, get_device, load_model, model_name
 from .reporting import (
     load_results, results_lock, results_path, save_results, save_results_table, save_roc_figure, upsert_results,
 )
-from .utils import PROJECT_ROOT, append_scores, read_scores, submission_path, timestamp
+from .utils import OUTPUT_DIR, PROJECT_ROOT, append_scores, read_scores, submission_path, timestamp
 
 logger = logging.getLogger(__name__)
 
@@ -65,7 +65,7 @@ def run_attack(attack, score_fn, add_args=None, argv=None) -> None:
     stem = run_name(name, attack, args.split, eval_set)
 
     # One log per run (same stem as the submission file), appended on resume.
-    setup_logging(PROJECT_ROOT / "Logs" / f"{stem}.log")
+    setup_logging(OUTPUT_DIR / "Logs" / f"{stem}.log")
     logger.info("=== %s | args: %s", attack, vars(args))
     try:
         _run(attack, score_fn, args, name, eval_set, stem)
@@ -141,15 +141,15 @@ def _run(attack, score_fn, args, name, eval_set, stem) -> None:
 
     # Results and the model's table are shared by parallel jobs: write them under a lock.
     # S_nov columns stay empty here; compute_novelty.py fills them.
-    results_file = results_path(PROJECT_ROOT, name)
+    results_file = results_path(OUTPUT_DIR, name)
     with results_lock(results_file):
         results = upsert_results(load_results(results_file), rows)
         save_results(results, results_file)
-        table_paths = save_results_table(PROJECT_ROOT, name, args.split, eval_set, results)
+        table_paths = save_results_table(OUTPUT_DIR, name, args.split, eval_set, results)
     logger.info("Results: %s", results_file)
     for path in table_paths:
         logger.info("Table: %s", path)
-    for path in save_roc_figure(PROJECT_ROOT, name, attack, args.split, eval_set, df):
+    for path in save_roc_figure(OUTPUT_DIR, name, attack, args.split, eval_set, df):
         logger.info("Figure: %s", path)
 
     overall = rows[0]

@@ -6,14 +6,14 @@
 #   ATTACKS="mink_attack" SPLITS=validation EXTRA_ARGS="--k 10" bash slurm/submit_baselines.sh
 #
 # Task i runs the i-th pair in this order: for split in SPLITS, for attack in ATTACKS.
-# Parallel tasks share Results/<model>.csv and Tables/ (written under a file lock).
+# Parallel tasks share Output/Results/<model>.csv and Output/Tables/ (written under a file lock).
 # S_nov is NOT computed here: run compute_novelty.py by hand once the tasks finish.
 #
 # Setup (once, on a login node, from the project root):
 #   module load python/3.11
 #   python -m venv .venv-hpc && source .venv-hpc/bin/activate
 #   pip install -r requirements.txt     # on Alliance clusters: pip install --no-index ... where wheels exist
-#   mkdir -p slurm/logs
+#   mkdir -p Output/slurm_logs
 #   MODEL=bigcode/starcoder2-3b bash slurm/prefetch.sh   # compute nodes are offline
 #
 # Runs are resumable: a task that hits its time limit or crashes continues from
@@ -31,7 +31,7 @@
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=64G
 #SBATCH --time=12:00:00
-#SBATCH --output=slurm/logs/%x-%A_%a.out
+#SBATCH --output=Output/slurm_logs/%x-%A_%a.out
 
 set -uo pipefail
 
@@ -70,7 +70,7 @@ source "$VENV/bin/activate"
 export HF_HOME="${HF_HOME:-$(cfg_path hf_home .hf_home)}"
 export HF_HUB_OFFLINE=1
 export HF_DATASETS_OFFLINE=1
-export TQDM_DISABLE=1                 # progress goes to Logs/*.log every 10% instead
+export TQDM_DISABLE=1                 # progress goes to Output/Logs/*.log every 10% instead
 export PYTHONUNBUFFERED=1
 
 echo "job=${SLURM_ARRAY_JOB_ID:-local}_${task_id} host=$(hostname) model=$MODEL attack=$attack split=$split"
