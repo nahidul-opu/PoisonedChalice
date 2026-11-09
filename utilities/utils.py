@@ -7,6 +7,8 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 SUBMISSION_DIR = PROJECT_ROOT / "submission"
 # Everything else a run writes (Results, Figures, Tables, NoveltyBaseline, Logs).
 OUTPUT_DIR = PROJECT_ROOT / "Output"
+# Score files of the baseline attacks (baseline/*.py) and the SERSEM/CalibratedProbs flags file.
+BASELINES_DIR = OUTPUT_DIR / "Baselines"
 
 
 def timestamp() -> str:
@@ -28,10 +30,11 @@ def generate_submission_filename(custom: Optional[str] = None, ext: str = "csv")
     return str(SUBMISSION_DIR / f"{'_'.join(parts)}.{ext.lstrip('.')}")
 
 
-def submission_path(custom: str) -> Path:
-    """Fixed submission path, so an interrupted run resumes into the same file."""
-    SUBMISSION_DIR.mkdir(parents=True, exist_ok=True)
-    return SUBMISSION_DIR / f"submission_{custom.replace(' ', '_').replace('/', '_')}.csv"
+def submission_path(custom: str, directory: Optional[Path] = None) -> Path:
+    """Fixed submission path in `directory` (default SUBMISSION_DIR), so an interrupted run resumes into the same file."""
+    directory = Path(directory) if directory is not None else SUBMISSION_DIR
+    directory.mkdir(parents=True, exist_ok=True)
+    return directory / f"submission_{custom.replace(' ', '_').replace('/', '_')}.csv"
 
 
 def read_scores(path: Path) -> dict:

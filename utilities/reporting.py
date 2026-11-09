@@ -8,12 +8,12 @@ from filelock import FileLock, Timeout
 import matplotlib
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
 
-from .data import LANGUAGES  # noqa: E402
-from .metrics import TARGET_FPR, roc_points  # noqa: E402
+from .data import LANGUAGES
+from .metrics import TARGET_FPR, roc_points
 
 logger = logging.getLogger(__name__)
 LOCK_TIMEOUT_S = 600

@@ -3,7 +3,7 @@
 # Run from the project root. Settings are environment variables (same as run_baselines.sh):
 #
 #   bash slurm/submit_baselines.sh
-#   ATTACKS="loss_attack mink_attack" SPLITS="validation train" MAX_PARALLEL=2 bash slurm/submit_baselines.sh
+#   ATTACKS="loss_attack mink_attack" SPLITS="dev test validation" MAX_PARALLEL=2 bash slurm/submit_baselines.sh
 #
 # The account and mail settings come from the slurm section of config.json
 # (see config.example.json). Extra sbatch options can follow and win over the config,
@@ -11,7 +11,7 @@
 # When the tasks finish, run compute_novelty.py by hand for each split.
 set -euo pipefail
 
-SPLITS="${SPLITS:-validation train}"
+SPLITS="${SPLITS:-dev test}"
 ATTACKS="${ATTACKS:-loss_attack mink_attack}"
 MAX_PARALLEL="${MAX_PARALLEL:-}"      # cap on tasks running at once (empty = no cap)
 

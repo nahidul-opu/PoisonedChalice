@@ -37,7 +37,7 @@
 set -uo pipefail
 
 MODEL="${MODEL:-bigcode/starcoder2-3b}"
-SPLITS="${SPLITS:-validation train}"
+SPLITS="${SPLITS:-dev test}"
 ATTACKS="${ATTACKS:-loss_attack mink_attack}"
 BATCH_SIZE="${BATCH_SIZE:-4}"
 EXTRA_ARGS="${EXTRA_ARGS:-}"          # e.g. "--k 10" or "--overwrite"

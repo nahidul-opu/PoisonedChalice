@@ -2,6 +2,7 @@
   "hf_token": "hf_...",
   "cache_dir": ".cache",
   "hf_home": ".hf_home",
+  "seed": 42,
   "slurm": {
     "account": "def-yourpi",
     "mail_user": "you@example.com",

@@ -14,8 +14,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from utilities.runner import run_attack  # noqa: E402
-from utilities.scoring import token_logprobs  # noqa: E402
+from utilities.runner import run_attack
+from utilities.scoring import token_logprobs
+from utilities.utils import BASELINES_DIR
 
 
 def add_args(parser):
@@ -44,4 +45,4 @@ def score_fn(texts, ctx):
 
 
 if __name__ == "__main__":
-    run_attack(attack_name, score_fn, add_args=add_args)
+    run_attack(attack_name, score_fn, add_args=add_args, output_dir=BASELINES_DIR, default_splits=("dev", "test"))

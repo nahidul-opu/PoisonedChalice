@@ -22,10 +22,31 @@ cp config.example.json config.json
 | `hf_token` | none | Hugging Face token for the dataset and gated models |
 | `cache_dir` | `.cache` | dataset cache (`--cache-dir` overrides it) |
 | `hf_home` | Hugging Face's own default (Slurm scripts: `.hf_home`) | `HF_HOME`, the model cache. An `HF_HOME` already in the environment wins |
+| `seed` | `42` | the one global seed for everything random (data splits first) |
 | `slurm.account` | required for `submit_baselines.sh` | `sbatch --account` |
 | `slurm.mail_user`, `slurm.mail_type` | no mail; `END,FAIL` | `sbatch --mail-user`, `--mail-type` |
 
 Relative paths are resolved against the project root. On your laptop you can leave out `hf_home` and the `slurm` section. Never commit `config.json`: it holds your token.
+
+## Data splits
+
+The final deliverable scores all 5,000 validation rows (`--split validation`), labelled or not. For local work and Stage 2 the data is split into id files in `<cache_dir>/splits/` (by default `.cache/splits/`, not committed):
+
+| File | From | Rows | Used for |
+|---|---|---|---|
+| `test_seed<seed>.csv` | every labelled validation row | 2,500 (245 member + 255 non-member per language) | final local evaluation |
+| `dev_seed<seed>.csv` | train, same count per (language, membership) as test | 2,500 | selection during development |
+| `fit_seed<seed>.csv` | train minus dev | 46,540 | training attack models |
+| `calib_seed<seed>.csv` | train + labelled validation, 500 per (language, membership), with a `rank` column | 5,000 | Stage 2 and the final notebook only; `rank < K` gives K per stratum (default 50), nested |
+
+Each file has the columns `sample_id, language, membership` (calib also `rank`). Rows are picked in each (language, membership) stratum in the order of `sha256(seed:sample_id)`, so a build is deterministic. Build them once, or check existing files against a fresh build:
+
+```bash
+python -m utilities.splits              # writes missing files, reports "up to date" or exits 1 on a difference
+python -m utilities.splits --overwrite  # rewrites them
+```
+
+In code: `utilities.splits.load_partition_ids("dev")`, `load_calib_ids(k=50)`, or `load_partition("fit", languages, cache_dir)` for the rows with their content. Calib may overlap test, dev and fit, so never use it in local experiments.
 
 ## Baseline attacks
 
@@ -44,8 +65,8 @@ python baseline/loss_attack.py --model bigcode/starcoderbase-1b --languages Pyth
 python baseline/mink_attack.py --model bigcode/starcoderbase-1b --languages Python --sample-limit 20
 ```
 
-### Full run on validation
-All languages:
+### Full run on dev and test
+All languages; each script scores the dev and the test partition (one run, file and log per split):
 
 ```bash
 python baseline/loss_attack.py --model bigcode/starcoder2-3b
@@ -58,19 +79,20 @@ python baseline/mink_attack.py --model bigcode/starcoder2-3b
 # Different k for Min-K% (each k is a separate baseline: MINK10, MINK20, ...)
 python baseline/mink_attack.py --model bigcode/starcoder2-3b --k 10
 
-# Train split, batched
-python baseline/loss_attack.py --model bigcode/starcoder2-3b --split train --batch-size 8
+# All 5,000 validation rows (labelled or not), batched
+python baseline/loss_attack.py --model bigcode/starcoder2-3b --split validation --batch-size 8
 ```
 
 | Option | Default | Description |
 |---|---|---|
 | `--model` | required | HF model ID or local path |
-| `--split` | `validation` | `train` or `validation` |
+| `--split` | `dev test` for baselines (`validation` for other attacks) | one or more of `fit`, `dev`, `test` (partitions, see Data splits), `validation`, `train` (HF splits); one run per split |
 | `--languages` | all | any of `Go Java Python Ruby Rust` |
 | `--sample-limit` | none | rows per language, for quick tests |
 | `--batch-size` | 1 | files per forward pass |
 | `--cache-dir` | `cache_dir` in `config.json`, else `.cache` | dataset cache |
 | `--config` | `config.json` | settings file (see [Setup](#setup)) |
+| `--save-reports` | off | also write the results table and the ROC figure; without it a run only updates the Results CSV |
 | `--overwrite` | off | re-score from scratch when the submission file is already complete (see below) |
 | `--k` | 20 | Min-K% only: percent of tokens to average |
 
@@ -78,7 +100,7 @@ The model always runs in its own checkpoint dtype and at its own context length 
 
 ### Resuming and re-running
 
-Scores are appended to the submission file after every batch. Each run writes to a fixed file name built from its settings: `submission/submission_<model>_<attack>_<split>_<eval_set>.csv`.
+Scores are appended to the submission file after every batch. Each run writes to a fixed file name built from its settings: `Output/Baselines/submission_<model>_<attack>_<split>_<eval_set>.csv` for the baselines (`submission/` is kept for the final deliverables of our own attacks).
 
 - **The file doesn't exist:** a new run starts.
 - **The file exists but is incomplete:** the run resumes, scoring only the files that are missing.
@@ -118,7 +140,7 @@ Re-running a baseline clears its S_nov columns, so run `compute_novelty.py` agai
 
 ### Running on HPC (Slurm)
 
-The baselines run in parallel as a Slurm array, with one GPU task per (attack, split). The default is 4 tasks: Loss and Min-K% on validation and on train.
+The baselines run in parallel as a Slurm array, with one GPU task per (attack, split). The default is 4 tasks: Loss and Min-K% on dev and on test. Add `validation` to `SPLITS` to score all 5,000 validation rows too.
 
 One-time setup, from the project root on a **login node**:
 
@@ -150,7 +172,7 @@ ATTACKS="mink_attack" SPLITS=validation EXTRA_ARGS="--k 10" MAX_PARALLEL=2 bash 
 | Variable | Default |
 |---|---|
 | `MODEL` | `bigcode/starcoder2-3b` |
-| `SPLITS` | `validation train` |
+| `SPLITS` | `dev test` |
 | `ATTACKS` | `loss_attack mink_attack` |
 | `BATCH_SIZE` | `4` |
 | `EXTRA_ARGS` | none (any baseline option, e.g. `--k 10`, `--overwrite`) |
@@ -172,10 +194,11 @@ Extra `sbatch` options can follow and win over the config, e.g. `bash slurm/subm
 
 | Folder | Contents |
 |---|---|
-| `submission/` | competition submission CSV: `sample_id, membership_score`, saved after every batch |
+| `submission/` | final deliverables of our own attacks: `sample_id, membership_score` for all 5,000 validation rows |
+| `Output/Baselines/` | baseline score files (same format and names, saved after every batch) and `validation_with_baseline_predictions.csv` (SERSEM / CalibratedProbs flags) |
 | `Output/Results/<model>.csv` | AUC-ROC, TPR@1%FPR, runtime and memory per attack, overall and per language. S_nov and S_final are filled by `compute_novelty.py` |
-| `Output/Figures/` | ROC curves (PDF + PNG), one per model, attack, split and eval set |
-| `Output/Tables/` | results table for each model, split and eval set (LaTeX + PDF) |
+| `Output/Figures/` | ROC curves (PDF + PNG), one per model, attack, split and eval set (`--save-reports` only) |
+| `Output/Tables/` | results table for each model, split and eval set (LaTeX + PDF; `--save-reports` only) |
 | `Output/NoveltyBaseline/` | written by `compute_novelty.py`: which members each reference attack caught at 1% FPR, plus `k_i` and `N` |
 | `Output/Logs/` | one log per run (same name as its submission file) plus `novelty_*.log`, appended on resume, with progress every 10% and any traceback |
 
