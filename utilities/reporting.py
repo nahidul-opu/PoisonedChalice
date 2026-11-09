@@ -63,20 +63,6 @@ def upsert_results(results: pd.DataFrame, rows: list) -> pd.DataFrame:
     return pd.concat(parts, ignore_index=True)[RESULT_COLS]
 
 
-def refresh_s_nov(results: pd.DataFrame, split: str, eval_set: str, scores: dict) -> pd.DataFrame:
-    """Write leave-one-out S_nov ({attack: (s_nov, N)}) into the ALL rows of this eval set."""
-    results = results.copy()
-    for attack, (snov, n_ref) in scores.items():
-        mask = (
-            (results["attack"] == attack) & (results["split"] == split)
-            & (results["eval_set"] == eval_set) & (results["language"] == "ALL")
-        )
-        results.loc[mask, "s_nov_est"] = snov
-        results.loc[mask, "n_ref_attacks"] = n_ref
-        results.loc[mask, "s_final_est"] = 0.5 * (results.loc[mask, "auc_roc"].astype(float) + snov)
-    return results
-
-
 def save_results(results: pd.DataFrame, path: Path) -> None:
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     order = {name: i for i, name in enumerate(["ALL"] + LANGUAGES)}

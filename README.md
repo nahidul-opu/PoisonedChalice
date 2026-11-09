@@ -117,29 +117,32 @@ Submission files are never deleted, except by `--overwrite` on that same file.
 
 ### Novelty: S_nov and S_final
 
-Baseline runs only score and evaluate themselves. `compute_novelty.py` builds the novelty values once the baselines you want have finished. You run it by hand; it needs no GPU.
+`S_nov = (1/|T|) Σ_{caught members i} (1 − k_i/N)` and `S_final = ½ (AUC + S_nov)`, where N is the number of reference attacks and k_i how many of them catch member i at 1% FPR. Both steps run by hand and need no GPU.
+
+**1. Build the reference tables** once the baselines have scored dev and test:
 
 ```bash
-python compute_novelty.py --model bigcode/starcoder2-3b --split validation --reference LOSS MINK20
+python build_novelty_baseline.py --model bigcode/starcoder2-3b
+python build_novelty_baseline.py --model bigcode/starcoder2-3b --partitions test --reference LOSS SERSEM_FLAG   # only some references
 ```
 
-To score your own method against the baselines without making it a reference:
+- The references are every baseline with a score file in `Output/Baselines/` for that partition or its HF split, plus on test the SERSEM and CalibratedProbs flags of `validation_with_baseline_predictions.csv` as `SERSEM_FLAG` and `CALIBRATED_PROBS_FLAG` (joined by `sample_id`; the build stops if a test id has no flag, or if a score file is named like a flag reference). `--reference` keeps only the named ones.
+- Each reference's members caught at 1% FPR (threshold set on that partition) become a 0/1 column of `Output/NoveltyBaseline/<model>_<partition>_<eval_set>.csv`, one row per true member, then `k_i` and `N`.
+- Each score baseline gets its AUC, TPR@1%FPR and leave-one-out S_nov / S_final (against the other N−1) in its Results rows. The flags have no scores, so they get no rows.
+
+**2. Evaluate an attack** against those tables:
 
 ```bash
-python compute_novelty.py --model bigcode/starcoder2-3b --split validation --reference LOSS MINK20 --attacks LOSS MINK20 OURS
+python evaluate.py --model bigcode/starcoder2-3b --attacks MY_ATTACK                                   # score files in submission/
+python evaluate.py --model bigcode/starcoder2-3b --attacks LOSS --scores-dir Output/Baselines --partitions test
 ```
 
-- **`--reference`** names the attacks that make up N and k_i. Each reference attack is scored against the other N−1, leaving itself out.
-- **`--attacks`** names the attacks to score; the default is the reference list. An attack that isn't a reference is scored against all N.
-- **`--cache-dir`** and **`--config`** work as for the baselines.
-- **Matching the eval set:** pass the same `--languages` and `--sample-limit` as the baseline runs. The script finds their submission files by name and stops with a list if any are missing or incomplete.
+- Scores come from the partition's own score file, else from the file of its HF split restricted to the partition (validation for test, train for dev). The run stops with a list if a file is missing or misses ids.
+- An attack that is itself a reference is scored leave-one-out; any other attack against all N.
+- It writes AUC, TPR@1%FPR, S_nov, S_final and N into the attack's Results rows for that partition (runtime columns kept from its runner row). `--save-reports` also writes the table and ROC figures.
+- **Matching the eval set:** pass the same `--languages` and `--sample-limit` to both steps and the attack runs.
 
-What it writes:
-- `Output/NoveltyBaseline/<model>_<split>_<eval_set>.csv`, rebuilt from scratch: one 0/1 column per reference attack, plus `k_i` and `N`
-- `s_nov_est`, `s_final_est` and `n_ref_attacks` in `Output/Results/<model>.csv`
-- the rebuilt table in `Output/Tables/`
-
-Re-running a baseline clears its S_nov columns, so run `compute_novelty.py` again afterwards.
+Rebuild the reference tables (step 1) after re-running a baseline or adding one; re-running a baseline clears its S_nov columns.
 
 ### Running on HPC (Slurm)
 
@@ -191,7 +194,7 @@ Extra `sbatch` options can follow and win over the config, e.g. `bash slurm/subm
 - **Shared files:** parallel tasks share `Output/Results/<model>.csv` (and `Output/Tables/` with `EXTRA_ARGS="--save-reports"`), so they write them under a file lock (`Output/Results/<model>.csv.lock`).
 - **Time limit or crash:** resubmit, and every task resumes from its submission file.
 - **Out of memory on long files:** resubmit with a smaller `BATCH_SIZE`.
-- **After the array finishes:** run `compute_novelty.py` for each split.
+- **After the array finishes:** run `build_novelty_baseline.py` (it needs no GPU).
 
 ### Outputs
 
@@ -199,11 +202,11 @@ Extra `sbatch` options can follow and win over the config, e.g. `bash slurm/subm
 |---|---|
 | `submission/` | final deliverables of our own attacks: `sample_id, membership_score` for all 5,000 validation rows |
 | `Output/Baselines/` | baseline score files (same format and names, saved after every batch) and `validation_with_baseline_predictions.csv` (SERSEM / CalibratedProbs flags) |
-| `Output/Results/<model>.csv` | AUC-ROC, TPR@1%FPR, runtime and memory per attack, overall and per language. S_nov and S_final are filled by `compute_novelty.py` |
+| `Output/Results/<model>.csv` | AUC-ROC, TPR@1%FPR, runtime and memory per attack, overall and per language. S_nov and S_final are filled by `build_novelty_baseline.py` (baselines) and `evaluate.py` (other attacks) |
 | `Output/Figures/` | ROC curves (PDF + PNG), one per model, attack, split and eval set (`--save-reports` only) |
 | `Output/Tables/` | results table for each model, split and eval set (LaTeX + PDF; `--save-reports` only) |
-| `Output/NoveltyBaseline/` | written by `compute_novelty.py`: which members each reference attack caught at 1% FPR, plus `k_i` and `N` |
-| `Output/Logs/` | one log per run (same name as its submission file) plus `novelty_*.log`, appended on resume, with progress every 10% and any traceback |
+| `Output/NoveltyBaseline/` | written by `build_novelty_baseline.py`: one table per partition, which members each reference caught at 1% FPR, plus `k_i` and `N` |
+| `Output/Logs/` | one log per run (same name as its submission file) plus `novelty_baseline_*.log` and `evaluate_*.log`, appended on resume, with progress every 10% and any traceback |
 
 File names have no timestamps, so re-runs overwrite the figures and tables. Logs are the exception: they are appended to.
 

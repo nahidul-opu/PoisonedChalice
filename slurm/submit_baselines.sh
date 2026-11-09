@@ -8,7 +8,7 @@
 # The account and mail settings come from the slurm section of config.json
 # (see config.example.json). Extra sbatch options can follow and win over the config,
 # e.g. `bash slurm/submit_baselines.sh --time=04:00:00`.
-# When the tasks finish, run compute_novelty.py by hand for each split.
+# When the tasks finish, run build_novelty_baseline.py by hand (no GPU needed).
 set -euo pipefail
 
 SPLITS="${SPLITS:-dev test}"
