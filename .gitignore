@@ -232,3 +232,6 @@ CLAUDE.md
 # Run outputs (submission/ is kept separately)
 Output/slurm_logs/
 Output/Logs/
+
+# Lock files (filelock, datasets)
+*.lock
