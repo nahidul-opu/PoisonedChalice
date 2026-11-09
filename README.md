@@ -183,7 +183,7 @@ ATTACKS="mink_attack" SPLITS=validation EXTRA_ARGS="--k 10" MAX_PARALLEL=2 bash 
 | `BATCH_SIZE` | `4` |
 | `EXTRA_ARGS` | none (any baseline option, e.g. `--k 10`, `--overwrite`) |
 | `MAX_PARALLEL` | no cap (maximum tasks running at once) |
-| `MODULES` | `python/3.11` (modules to `module load`) |
+| `MODULES` | `gcc arrow python/3.11` (modules to `module load`) |
 | `VENV` | `slurm.venv` in `config.json`, else `.venv-hpc` |
 | `CONFIG` | `config.json` (settings file) |
 | `HF_HOME` | `hf_home` in `config.json`, else `.hf_home` |

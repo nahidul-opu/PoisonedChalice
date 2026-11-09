@@ -14,7 +14,7 @@ PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 MODEL="${MODEL:-bigcode/starcoder2-3b}"
 source "$PROJECT_DIR/slurm/config.sh"
 VENV="${VENV:-$(cfg_path slurm.venv .venv-hpc)}"
-MODULES="${MODULES:-python/3.11}"
+MODULES="${MODULES:-gcc arrow python/3.11}"
 export HF_HOME="${HF_HOME:-$(cfg_path hf_home .hf_home)}"
 
 cd "$PROJECT_DIR"

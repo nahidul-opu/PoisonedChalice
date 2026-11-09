@@ -42,7 +42,7 @@ SPLITS="${SPLITS:-dev test}"
 ATTACKS="${ATTACKS:-loss_attack mink_attack}"
 BATCH_SIZE="${BATCH_SIZE:-4}"
 EXTRA_ARGS="${EXTRA_ARGS:-}"          # e.g. "--k 10" or "--overwrite"
-MODULES="${MODULES:-python/3.11}"
+MODULES="${MODULES:-gcc arrow python/3.11}"
 
 PROJECT_DIR="${SLURM_SUBMIT_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 cd "$PROJECT_DIR"
