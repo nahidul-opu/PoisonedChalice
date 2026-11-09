@@ -32,9 +32,17 @@ def generate_submission_filename(custom: Optional[str] = None, ext: str = "csv")
 
 def submission_path(custom: str, directory: Optional[Path] = None) -> Path:
     """Fixed submission path in `directory` (default SUBMISSION_DIR), so an interrupted run resumes into the same file."""
-    directory = Path(directory) if directory is not None else SUBMISSION_DIR
+    directory = SUBMISSION_DIR if directory is None else Path(directory)
+    if not directory.is_absolute():  # relative output dirs are relative to the project, not the cwd
+        directory = PROJECT_ROOT / directory
     directory.mkdir(parents=True, exist_ok=True)
     return directory / f"submission_{custom.replace(' ', '_').replace('/', '_')}.csv"
+
+
+def relative_path(path: Path) -> str:
+    """Path as stored in Results: relative to the project root inside it, absolute outside it."""
+    path = Path(path).resolve()
+    return str(path.relative_to(PROJECT_ROOT)) if path.is_relative_to(PROJECT_ROOT) else str(path)
 
 
 def read_scores(path: Path) -> dict:

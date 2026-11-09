@@ -39,7 +39,7 @@ The final deliverable scores all 5,000 validation rows (`--split validation`), l
 | `fit_seed<seed>.csv` | train minus dev | 46,540 | training attack models |
 | `calib_seed<seed>.csv` | train + labelled validation, 500 per (language, membership), with a `rank` column | 5,000 | Stage 2 and the final notebook only; `rank < K` gives K per stratum (default 50), nested |
 
-Each file has the columns `sample_id, language, membership` (calib also `rank`). Rows are picked in each (language, membership) stratum in the order of `sha256(seed:sample_id)`, so a build is deterministic. Build them once, or check existing files against a fresh build:
+Each file has the columns `sample_id, language, membership` (calib also `rank`). Rows are picked in each (language, membership) stratum in the order of `sha256(f"dev:{seed}:{sample_id}")` for dev and `sha256(f"calib:{seed}:{sample_id}")` for calib, so a build is deterministic. `--cache-dir` builds them under another cache. Build them once, or check existing files against a fresh build:
 
 ```bash
 python -m utilities.splits              # writes missing files, reports "up to date" or exits 1 on a difference
@@ -58,7 +58,7 @@ Each baseline is a script in `baseline/`. `--model` takes a Hugging Face model I
 | `baseline/mink_attack.py` | `MINK<k>` | mean log-probability of the k% least likely tokens (default k = 20) |
 
 ### Quick smoke test
-20 Python files:
+20 Python files of dev and 20 of test (the defaults):
 
 ```bash
 python baseline/loss_attack.py --model bigcode/starcoderbase-1b --languages Python --sample-limit 20
@@ -104,7 +104,10 @@ Scores are appended to the submission file after every batch. Each run writes to
 
 - **The file doesn't exist:** a new run starts.
 - **The file exists but is incomplete:** the run resumes, scoring only the files that are missing.
-- **The file is complete:** the run does nothing, unless you pass `--overwrite`, which re-scores it from scratch.
+- **The file is complete:** nothing is scored and the model is not loaded; the metrics (and with `--save-reports` the table and figure) are recorded again from the saved scores. `--overwrite` re-scores it from scratch.
+- **Scores of the same rows exist under the related split** (test ⊂ validation, fit and dev ⊂ train, any eval set): they are copied instead of scored again.
+- **No rows** (e.g. a language without dev rows): the split is skipped with a warning.
+- **The file holds ids outside the split** (e.g. dev scored before a seed change): the run stops; `--overwrite` starts that split again.
 
 ```bash
 python baseline/loss_attack.py --model bigcode/starcoder2-3b --overwrite
@@ -150,10 +153,10 @@ python -m venv .venv-hpc && source .venv-hpc/bin/activate
 pip install -r requirements.txt
 cp config.example.json config.json   # then set hf_token, slurm.account and slurm.mail_user
 mkdir -p Output/slurm_logs
-MODEL=bigcode/starcoder2-3b bash slurm/prefetch.sh
+MODEL=bigcode/starcoder2-3b bash slurm/prefetch.sh   # model, dataset and the split id files
 ```
 
-`config.json` is gitignored, so it has to be created on the cluster too. If your venv is not `.venv-hpc`, set `slurm.venv` to its path. `prefetch.sh` downloads the model into `hf_home` and the dataset into `cache_dir` (by default `.hf_home/` and `.cache/`), because compute nodes usually have no internet. The jobs then run offline from those caches.
+`config.json` is gitignored, so it has to be created on the cluster too. If your venv is not `.venv-hpc`, set `slurm.venv` to its path. `prefetch.sh` downloads the model into `hf_home` and the dataset into `cache_dir` (by default `.hf_home/` and `.cache/`), because compute nodes usually have no internet, then builds the split id files in `<cache_dir>/splits` (`python -m utilities.splits`), which the default `SPLITS="dev test"` needs. The jobs then run offline from those caches.
 
 `submit_baselines.sh` passes `slurm.account` and, if set, `slurm.mail_user` and `slurm.mail_type` to `sbatch`; it stops if the account is missing. The GPU line in `slurm/run_baselines.sh` targets Alliance Nibi (H100); for Grex, swap in its GPU partition.
 
@@ -185,7 +188,7 @@ ATTACKS="mink_attack" SPLITS=validation EXTRA_ARGS="--k 10" MAX_PARALLEL=2 bash 
 Extra `sbatch` options can follow and win over the config, e.g. `bash slurm/submit_baselines.sh --time=04:00:00`.
 
 - **Job output:** goes to `Output/slurm_logs/<job>-<array id>_<task>.out`. Each attack's own log is in `Output/Logs/`.
-- **Shared files:** parallel tasks share `Output/Results/<model>.csv` and `Output/Tables/`, so they write them under a file lock (`Output/Results/<model>.csv.lock`).
+- **Shared files:** parallel tasks share `Output/Results/<model>.csv` (and `Output/Tables/` with `EXTRA_ARGS="--save-reports"`), so they write them under a file lock (`Output/Results/<model>.csv.lock`).
 - **Time limit or crash:** resubmit, and every task resumes from its submission file.
 - **Out of memory on long files:** resubmit with a smaller `BATCH_SIZE`.
 - **After the array finishes:** run `compute_novelty.py` for each split.

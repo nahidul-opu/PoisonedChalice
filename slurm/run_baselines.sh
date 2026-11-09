@@ -3,18 +3,19 @@
 # which sizes the array from ATTACKS x SPLITS:
 #
 #   bash slurm/submit_baselines.sh
-#   ATTACKS="mink_attack" SPLITS=validation EXTRA_ARGS="--k 10" bash slurm/submit_baselines.sh
+#   ATTACKS="mink_attack" SPLITS="dev test" EXTRA_ARGS="--k 10" bash slurm/submit_baselines.sh
 #
 # Task i runs the i-th pair in this order: for split in SPLITS, for attack in ATTACKS.
-# Parallel tasks share Output/Results/<model>.csv and Output/Tables/ (written under a file lock).
-# S_nov is NOT computed here: run compute_novelty.py by hand once the tasks finish.
+# Parallel tasks share Output/Results/<model>.csv (written under a file lock); tables and ROC figures
+# are written only with EXTRA_ARGS="--save-reports". S_nov is NOT computed here.
 #
 # Setup (once, on a login node, from the project root):
 #   module load python/3.11
 #   python -m venv .venv-hpc && source .venv-hpc/bin/activate
 #   pip install -r requirements.txt     # on Alliance clusters: pip install --no-index ... where wheels exist
 #   mkdir -p Output/slurm_logs
-#   MODEL=bigcode/starcoder2-3b bash slurm/prefetch.sh   # compute nodes are offline
+#   MODEL=bigcode/starcoder2-3b bash slurm/prefetch.sh   # compute nodes are offline; also builds the
+#                                                         # split id files in <cache_dir>/splits
 #
 # Runs are resumable: a task that hits its time limit or crashes continues from
 # its submission file when resubmitted.

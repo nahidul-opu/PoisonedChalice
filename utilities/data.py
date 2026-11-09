@@ -1,5 +1,5 @@
 from pathlib import Path
-from typing import Iterable, Optional
+from typing import Collection, Iterable, Optional
 
 import pandas as pd
 from datasets import load_dataset
@@ -13,7 +13,7 @@ LANGUAGES = ["Go", "Java", "Python", "Ruby", "Rust"]
 def eval_set_name(languages: Iterable[str], sample_limit: Optional[int] = None) -> str:
     """Tag for the evaluated subset (languages, limit), so smoke tests never mix with full runs."""
     langs = "all" if sorted(languages) == sorted(LANGUAGES) else "-".join(languages)
-    limit = f"_limit{sample_limit}" if sample_limit else ""
+    limit = f"_limit{sample_limit}" if sample_limit is not None else ""
     return f"{langs}{limit}"
 
 
@@ -33,15 +33,20 @@ def load_split(
     cache_dir: Path,
     token: Optional[str] = None,
     sample_limit: Optional[int] = None,
+    ids: Optional[Collection[str]] = None,
 ) -> pd.DataFrame:
     """Load one split for the given languages, indexed by sample_id.
 
     Adds a `language` column and a boolean `label` column (True = member) when
-    the split has membership labels. `sample_limit` caps rows per language.
+    the split has membership labels. `ids` keeps only those sample_ids (applied
+    first); `sample_limit` then caps rows per language.
     """
+    ids = set(ids) if ids is not None else None
     frames = []
     for lan in languages:
         ds = load_dataset(DATASET_ID, lan, split=split, cache_dir=str(cache_dir), token=token)
+        if ids is not None:
+            ds = ds.select([i for i, sample_id in enumerate(ds["sample_id"]) if sample_id in ids])
         if sample_limit is not None:
             ds = ds.select(range(min(sample_limit, len(ds))))
         df = ds.to_pandas().set_index("sample_id")

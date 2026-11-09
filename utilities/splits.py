@@ -30,16 +30,18 @@ from .utils import OUTPUT_DIR
 
 logger = logging.getLogger(__name__)
 
-PARTITIONS = ("test", "dev", "fit")
+PARTITIONS = ("fit", "dev", "test")
 HF_SPLIT_OF = {"test": "validation", "dev": "train", "fit": "train"}
 STRATUM = ["language", "membership"]
 CALIB_MAX_PER_STRATUM = 500
 CALIB_DEFAULT_K = 50
 
 
-def splits_dir(config_path: Path = CONFIG_PATH) -> Path:
-    """<cache_dir>/splits, with cache_dir from config.json (default .cache)."""
-    return get_path_setting("cache_dir", ".cache", config_path) / "splits"
+def splits_dir(cache_dir: Optional[Path] = None, config_path: Path = CONFIG_PATH) -> Path:
+    """<cache_dir>/splits: the given cache_dir, else cache_dir from config.json (default .cache)."""
+    if cache_dir is None:
+        cache_dir = get_path_setting("cache_dir", ".cache", config_path)
+    return Path(cache_dir) / "splits"
 
 
 def partition_path(name: str, seed: int, directory: Path) -> Path:
@@ -111,31 +113,43 @@ def _read(path: Path) -> pd.DataFrame:
     return pd.read_csv(path, index_col="sample_id", dtype={"language": str, "membership": str})
 
 
-def load_partition_ids(name: str, seed: Optional[int] = None, config_path: Path = CONFIG_PATH) -> pd.DataFrame:
-    """[language, membership] of partition `name` (test, dev, fit), indexed by sample_id."""
+def load_partition_ids(name: str, seed: Optional[int] = None, config_path: Path = CONFIG_PATH,
+                       cache_dir: Optional[Path] = None) -> pd.DataFrame:
+    """[language, membership] of partition `name` (fit, dev, test), indexed by sample_id."""
     if name not in PARTITIONS:
         raise ValueError(f"Unknown partition {name!r}; expected one of {PARTITIONS}")
     seed = get_seed(config_path) if seed is None else seed
-    return _read(partition_path(name, seed, splits_dir(config_path)))
+    return _read(partition_path(name, seed, splits_dir(cache_dir, config_path)))
 
 
 def load_calib_ids(k: int = CALIB_DEFAULT_K, seed: Optional[int] = None,
-                   config_path: Path = CONFIG_PATH) -> pd.DataFrame:
+                   config_path: Path = CONFIG_PATH, cache_dir: Optional[Path] = None) -> pd.DataFrame:
     """[language, membership, rank] of the calib rows with rank < k (k per stratum)."""
     if not 1 <= k <= CALIB_MAX_PER_STRATUM:
         raise ValueError(f"k must be in 1..{CALIB_MAX_PER_STRATUM}, got {k}")
     seed = get_seed(config_path) if seed is None else seed
-    calib = _read(partition_path("calib", seed, splits_dir(config_path)))
+    calib = _read(partition_path("calib", seed, splits_dir(cache_dir, config_path)))
     return calib[calib["rank"] < k]
 
 
 def load_partition(name: str, languages: Iterable[str], cache_dir: Path, token: Optional[str] = None,
                    sample_limit: Optional[int] = None, seed: Optional[int] = None,
                    config_path: Path = CONFIG_PATH) -> pd.DataFrame:
-    """The HF rows (content included) of partition `name`, in the HF split's row order."""
-    ids = load_partition_ids(name, seed, config_path)
-    frame = load_split(languages, HF_SPLIT_OF[name], cache_dir, token, sample_limit)
-    return frame[frame.index.isin(ids.index)]
+    """The HF rows (content included) of partition `name`, in the HF split's row order.
+
+    The partition ids come from <cache_dir>/splits. Rows are filtered to those ids first, then
+    `sample_limit` keeps the first rows per language. Without a limit every id of the requested
+    languages must be found, or ValueError.
+    """
+    languages = list(languages)
+    ids = load_partition_ids(name, seed, config_path, cache_dir)
+    ids = ids[ids["language"].isin(languages)]
+    frame = load_split(languages, HF_SPLIT_OF[name], cache_dir, token, sample_limit, ids=ids.index)
+    if sample_limit is None and len(frame) != len(ids):
+        raise ValueError(f"Partition {name!r}: found {len(frame):,} of its {len(ids):,} rows for {languages} in the "
+                         f"{HF_SPLIT_OF[name]} split; the id files may come from another dataset version "
+                         "(rebuild them with `python -m utilities.splits --overwrite`)")
+    return frame
 
 
 def _write_or_check(frame: pd.DataFrame, path: Path, overwrite: bool) -> bool:
@@ -154,13 +168,16 @@ def _write_or_check(frame: pd.DataFrame, path: Path, overwrite: bool) -> bool:
 
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description="Build or check the test/dev/fit/calib id files in <cache_dir>/splits.")
-    p.add_argument("--overwrite", action="store_true", help="rewrite files that differ from a fresh build")
+    p.add_argument("--overwrite", action="store_true", help="rewrite all four files from a fresh build")
     p.add_argument("--config", type=Path, default=CONFIG_PATH)
+    p.add_argument("--cache-dir", type=Path, default=None,
+                   help="dataset cache; the files go to <cache-dir>/splits (default: cache_dir in --config, else .cache)")
     args = p.parse_args(argv)
     seed = get_seed(args.config)
     setup_logging(OUTPUT_DIR / "Logs" / f"splits_seed{seed}.log")
-    cache_dir, token = get_path_setting("cache_dir", ".cache", args.config), load_hf_token(args.config)
-    directory = splits_dir(args.config)
+    cache_dir = args.cache_dir or get_path_setting("cache_dir", ".cache", args.config)
+    token = load_hf_token(args.config)
+    directory = splits_dir(cache_dir)
     logger.info("Seed %d (config %s); writing to %s", seed, args.config, directory)
 
     train = load_split(LANGUAGES, "train", cache_dir, token)
