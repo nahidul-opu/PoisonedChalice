@@ -14,7 +14,7 @@ Usage:
 import sys
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable
+from typing import Callable, Optional
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -59,21 +59,40 @@ class Forward:
 
 
 @torch.inference_mode()
-def extract_fn(texts, ctx) -> list:
-    """One record per text: the merged outputs of the selected feature functions, or None under 2 tokens."""
+def forward(texts, ctx) -> Optional[Forward]:
+    """Tokenize (right padding, truncation at the model's context length) and run one forward pass.
+
+    Returns None, without running the model, when no text has 2 tokens.
+    """
     tokens = ctx.tokenizer(texts, return_tensors="pt", padding=True,
                            truncation=ctx.max_length is not None, max_length=ctx.max_length).to(ctx.device)
     lengths = tokens["attention_mask"].sum(dim=1).tolist()
     if max(lengths, default=0) < 2:
-        return [None] * len(texts)
-    out =ctx.model(**tokens, output_hidden_states=True, use_cache=False)
-    fwd = Forward(tokens["input_ids"], tokens["attention_mask"], lengths, out.hidden_states, out.logits)
-    records = [{} for _ in texts]
-    for name in ctx.args.features:
+        return None
+    out = ctx.model(**tokens, output_hidden_states=True, use_cache=False)
+    return Forward(tokens["input_ids"], tokens["attention_mask"], lengths, out.hidden_states, out.logits)
+
+
+@torch.inference_mode()
+def run_features(fwd: Forward, ctx, names) -> list:
+    """One merged dict per file: the outputs of the feature functions `names`, under "<function>/<key>"."""
+    records = [{} for _ in fwd.lengths]
+    for name in names:
         outputs = FEATURES[name](fwd, ctx)
+        if len(outputs) != len(records):
+            raise ValueError(f"Feature {name!r} returned {len(outputs)} dicts for {len(records)} files")
         for record, values in zip(records, outputs):
             record.update({f"{name}/{key}": value for key, value in values.items()})
-    return [record if n >= 2 else None for record, n in zip(records, lengths)]
+    return records
+
+
+def extract_fn(texts, ctx) -> list:
+    """One record per text: the merged outputs of the selected feature functions, or None under 2 tokens."""
+    fwd = forward(texts, ctx)
+    if fwd is None:
+        return [None] * len(texts)
+    records = run_features(fwd, ctx, ctx.args.features)
+    return [record if n >= 2 else None for record, n in zip(records, fwd.lengths)]
 
 
 def add_args(parser) -> None:
