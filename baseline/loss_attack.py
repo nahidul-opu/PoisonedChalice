@@ -9,7 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from utilities.runner import run_attack
+from utilities.attack import run_attack
 from utilities.scoring import token_logprobs
 from utilities.utils import BASELINES_DIR
 

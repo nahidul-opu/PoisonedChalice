@@ -1,21 +1,23 @@
-"""Shared CLI and pipeline for baseline attacks.
+"""Generic engine: run a function over the files of one or more splits and hand its outputs to a Job.
 
-A baseline only defines `score_fn(texts, ctx) -> list[float]` (higher = more
-likely member, NaN for inputs under 2 tokens) and calls `run_attack`.
-Attack-specific CLI args go in `add_args(parser)`; they are available as
-`ctx.args`. `attack` may be a callable `args -> name` when the name depends on
-those args (e.g. MINK20).
+`run(job, fn, argv)` parses the shared CLI plus the job's options, then for each --split (its own run and log):
+loads the rows, skips an empty split, asks the job what is already done, handles --overwrite, stops
+when the output holds ids outside the split, and runs `fn(texts, ctx) -> list` (one output per file)
+in batches over the remaining files, passing every batch to `job.write`. The model is loaded once,
+lazily, on the first split with files left to process; `ctx` holds model, tokenizer, device,
+max_length and args.
 
-`--split` takes one or more splits; each is its own run with its own score file,
-log and Results rows. The model is loaded once, on the first split that has
-files left to score.
+A Job owns one kind of output; the front ends are utilities.attack (`ScoreJob`, `run_attack`) and
+utilities.extraction (`FeatureJob`, `run_extraction`). All CLI options beyond the shared ones
+come from the job (`Job.add_cli_args`), including the script's own (`add_args` given to the job);
+they are available as `ctx.args`.
 """
 import argparse
-import glob
 import logging
 import sys
 import time
 from types import SimpleNamespace
+from typing import Optional
 
 import pandas as pd
 import torch
@@ -23,24 +25,74 @@ from tqdm.auto import tqdm
 from tqdm.contrib.logging import logging_redirect_tqdm
 
 from .config import CONFIG_PATH, get_path_setting
-from .data import LANGUAGES, eval_set_name, load_hf_token, load_split, run_name
+from .data import LANGUAGES, eval_set_name, load_hf_token, load_split
 from .log import setup_logging
-from .metrics import auc_roc, threshold_at_fpr, tpr_at_fpr
 from .model import default_max_length, get_device, load_model, model_name
-from .reporting import (
-    load_results, results_lock, results_path, save_results, save_results_table, save_roc_figure, upsert_results,
-)
-from .splits import HF_SPLIT_OF, PARTITIONS, load_partition
-from .utils import OUTPUT_DIR, append_scores, read_scores, relative_path, submission_path, timestamp
+from .splits import PARTITIONS, load_partition
+from .utils import OUTPUT_DIR
 
 logger = logging.getLogger(__name__)
 
 HF_SPLITS = ("train", "validation")
 SPLITS = HF_SPLITS + PARTITIONS
-RUNTIME_COLS = ("max_length", "dtype", "ms_per_sample", "peak_mem_mb")
 
 
-def _positive_int(value: str) -> int:
+class Job:
+    """One kind of output. The engine calls, per split:
+
+    open -> [clear if --overwrite] -> check -> done_ids -> (nothing left: finish(df, None))
+         -> prepare -> write (per batch) -> close -> finish(df, runtime)
+
+    `runtime` is None when this session processed nothing (the output was already complete).
+    """
+    name = "job"  # shown in logs and the progress bar
+    default_splits = ("validation",)
+
+    def add_cli_args(self, parser: argparse.ArgumentParser) -> None:
+        """Options of this kind of job and of the script that uses it."""
+
+    def configure(self, args) -> None:
+        """Called once after parsing, before any split."""
+
+    def log_stem(self, split: str, env) -> str:
+        """Name of the split's log file in Output/Logs (without .log)."""
+        raise NotImplementedError
+
+    def open(self, args, env) -> None:
+        """Set up the split's output (args.split is the split)."""
+        raise NotImplementedError
+
+    def describe(self) -> str:
+        """Where the split's output lives, for messages."""
+        raise NotImplementedError
+
+    def clear(self) -> None:
+        """Delete the split's output (--overwrite)."""
+        raise NotImplementedError
+
+    def check(self) -> None:
+        """Raise if the existing output cannot be resumed (e.g. made with other settings)."""
+
+    def done_ids(self) -> set:
+        """Ids already in the split's output."""
+        raise NotImplementedError
+
+    def prepare(self, df: pd.DataFrame, todo: pd.Index) -> pd.Index:
+        """Before processing: may fill part of the output another way; returns the ids still to process."""
+        return todo
+
+    def write(self, ids, outputs: list) -> None:
+        """Store one batch of outputs."""
+        raise NotImplementedError
+
+    def close(self) -> None:
+        """After processing (also on an error): flush buffers."""
+
+    def finish(self, df: pd.DataFrame, runtime: Optional[dict]) -> None:
+        """After the split is complete."""
+
+
+def positive_int(value: str) -> int:
     if not value.isdigit() or int(value) < 1:
         raise argparse.ArgumentTypeError(f"expected a positive integer, got {value!r}")
     return int(value)
@@ -54,16 +106,124 @@ def build_parser(description: str, default_splits=("validation",)) -> argparse.A
                         f"{' / '.join(PARTITIONS)} (partitions, see utilities.splits) "
                         f"(default: {' '.join(default_splits)})")
     p.add_argument("--languages", nargs="+", default=LANGUAGES, choices=LANGUAGES)
-    p.add_argument("--batch-size", type=_positive_int, default=1)
-    p.add_argument("--sample-limit", type=_positive_int, default=None, help="rows per language (smoke tests)")
+    p.add_argument("--batch-size", type=positive_int, default=1)
+    p.add_argument("--sample-limit", type=positive_int, default=None, help="rows per language (smoke tests)")
     p.add_argument("--config", default=str(CONFIG_PATH), help="JSON with hf_token, cache_dir, hf_home, seed")
     p.add_argument("--cache-dir", default=None, help="dataset cache (default: cache_dir in --config, else .cache)")
-    p.add_argument("--save-reports", action="store_true",
-                   help="also write the results table (LaTeX + PDF) and the ROC figure (default: Results CSV only)")
     p.add_argument("--overwrite", action="store_true",
-                   help="re-score from scratch if the submission file is already complete "
-                        "(a partial file is always resumed)")
+                   help="delete the split's existing output and process it from scratch (otherwise a partial "
+                        "output is resumed and a complete one is kept)")
     return p
+
+
+def load_rows(split: str, args, token) -> pd.DataFrame:
+    """Rows of a split: an HF split, or a partition (utilities.splits) of one."""
+    if split in PARTITIONS:
+        return load_partition(split, args.languages, args.cache_dir, token, args.sample_limit,
+                              config_path=args.config)
+    return load_split(args.languages, split, args.cache_dir, token, args.sample_limit)
+
+
+def run(job: Job, fn, argv=None) -> None:
+    """Parse the CLI (shared + the job's options) and run `fn` over every --split, writing through `job`."""
+    doc = sys.modules[fn.__module__].__doc__ or "Run a function over the files of a split."
+    parser = build_parser(doc.strip().split("\n\n")[0], job.default_splits)
+    job.add_cli_args(parser)
+    args = parser.parse_args(argv)
+    args.cache_dir = args.cache_dir or str(get_path_setting("cache_dir", ".cache", args.config))
+    job.configure(args)
+
+    device = get_device()
+    env = SimpleNamespace(model_name=model_name(args.model), eval_set=eval_set_name(args.languages, args.sample_limit),
+                          token=load_hf_token(args.config), device=device)
+    loaded = {}  # model, tokenizer, max_length, dtype: loaded on the first split that needs them
+
+    def get_model() -> dict:
+        if not loaded:
+            logger.info("Loading model %s on %s", args.model, device)
+            tokenizer, model = load_model(args.model, device, env.token)
+            loaded.update(model=model, tokenizer=tokenizer, max_length=default_max_length(model, tokenizer),
+                          dtype=str(next(model.parameters()).dtype).replace("torch.", ""))
+        return loaded
+
+    env.get_model = get_model
+    for split in dict.fromkeys(args.split):  # in the given order, without repeats
+        split_args = argparse.Namespace(**{**vars(args), "split": split})
+        setup_logging(OUTPUT_DIR / "Logs" / f"{job.log_stem(split, env)}.log")  # appended on resume
+        logger.info("=== %s | split %s | args: %s", job.name, split, vars(split_args))
+        try:
+            _run_split(job, fn, split_args, env)
+        except Exception:
+            logger.exception("%s failed", job.name)
+            raise
+        finally:
+            _free_memory(device)
+
+
+def _run_split(job: Job, fn, args, env) -> None:
+    df = load_rows(args.split, args, env.token)
+    if df.empty:
+        logger.warning("No rows in split %s for languages %s with sample limit %s: skipping this split",
+                       args.split, " ".join(args.languages), args.sample_limit)
+        return
+    job.open(args, env)
+    if args.overwrite:
+        if job.done_ids():
+            logger.info("=== overwrite: deleting %s ===", job.describe())
+        job.clear()  # also leftovers without processed files (e.g. a store's meta.json)
+    job.check()
+    done = job.done_ids()
+    outside = done - set(df.index)
+    if outside:
+        raise ValueError(f"{job.describe()} holds {len(outside):,} ids that are not in split {args.split} "
+                         f"(e.g. {sorted(outside)[0]}); pass --overwrite to process this split from scratch")
+    todo = df.index[~df.index.isin(list(done))]
+    if not len(todo):
+        logger.info("Nothing left to process: %s holds all %s files of split %s (--overwrite processes it again)",
+                    job.describe(), f"{len(df):,}", args.split)
+        job.finish(df, None)
+        return
+    if done:
+        logger.info("Resuming %s: %s/%s files already done", job.describe(), f"{len(done):,}", f"{len(df):,}")
+    todo = job.prepare(df, todo)
+    runtime = None
+    try:
+        if len(todo):
+            runtime = _process(job, fn, args, df, todo, env)
+    finally:
+        job.close()
+    job.finish(df, runtime)
+
+
+def _process(job: Job, fn, args, df: pd.DataFrame, todo: pd.Index, env) -> dict:
+    """Run `fn` over the `todo` files in batches, passing each batch to job.write; returns the runtime."""
+    device = env.device
+    m = env.get_model()
+    logger.info("model=%s device=%s dtype=%s max_length=%s split=%s eval_set=%s job=%s n=%d to_process=%d",
+                args.model, device, m["dtype"], m["max_length"], args.split, env.eval_set, job.name, len(df), len(todo))
+    ctx = SimpleNamespace(model=m["model"], tokenizer=m["tokenizer"], device=device, max_length=m["max_length"],
+                          args=args)
+    if device.type == "cuda":
+        torch.cuda.reset_peak_memory_stats()  # peak memory per split
+    texts = df.loc[todo, "content"].tolist()
+    peak = 0.0
+    start = time.perf_counter()
+    n_done = len(df) - len(todo)
+    next_pct = 10 * (100 * n_done // len(df) // 10 + 1)  # first 10% step not yet reached
+    with logging_redirect_tqdm():
+        for i in tqdm(range(0, len(texts), args.batch_size), desc=job.name):
+            batch_ids = todo[i:i + args.batch_size]
+            outputs = fn(texts[i:i + args.batch_size], ctx)
+            if len(outputs) != len(batch_ids):
+                raise ValueError(f"{job.name}: {len(outputs)} outputs for a batch of {len(batch_ids)} files")
+            job.write(batch_ids, outputs)
+            peak = max(peak, _peak_mem_mb(device))
+            n_done += len(batch_ids)
+            while 100 * n_done / len(df) >= next_pct:  # readable progress for batch-job logs
+                logger.info("processed %s/%s (%d%%)", f"{n_done:,}", f"{len(df):,}", next_pct)
+                next_pct += 10
+    ms_per_sample = 1000 * (time.perf_counter() - start) / len(texts)  # this session only
+    return dict(max_length=m["max_length"], dtype=m["dtype"], ms_per_sample=ms_per_sample, peak_mem_mb=peak)
 
 
 def _peak_mem_mb(device) -> float:
@@ -79,186 +239,3 @@ def _free_memory(device) -> None:
         torch.cuda.empty_cache()
     elif device.type == "mps":
         torch.mps.empty_cache()
-
-
-def run_attack(attack, score_fn, add_args=None, argv=None, output_dir=None, default_splits=("validation",)) -> None:
-    """Run an attack from the command line, once per --split; score files go to `output_dir` (default: submission/)."""
-    doc = sys.modules[score_fn.__module__].__doc__ or "Membership inference baseline."
-    parser = build_parser(doc.strip().split("\n\n")[0], default_splits)
-    if add_args is not None:
-        add_args(parser)
-    args = parser.parse_args(argv)
-    args.cache_dir = args.cache_dir or str(get_path_setting("cache_dir", ".cache", args.config))
-    attack = attack(args) if callable(attack) else attack
-    name = model_name(args.model)
-    eval_set = eval_set_name(args.languages, args.sample_limit)
-    token = load_hf_token(args.config)
-    device = get_device()
-    loaded = {}  # model, tokenizer, max_length, dtype: loaded on the first split that needs them
-
-    def get_model() -> dict:
-        if not loaded:
-            logger.info("Loading model %s on %s", args.model, device)
-            tokenizer, model = load_model(args.model, device, token)
-            loaded.update(model=model, tokenizer=tokenizer, max_length=default_max_length(model, tokenizer),
-                          dtype=str(next(model.parameters()).dtype).replace("torch.", ""))
-        return loaded
-
-    for split in dict.fromkeys(args.split):  # in the given order, without repeats
-        run_args = argparse.Namespace(**{**vars(args), "split": split})
-        stem = run_name(name, attack, split, eval_set)
-        # One log per run (same stem as the submission file), appended on resume.
-        setup_logging(OUTPUT_DIR / "Logs" / f"{stem}.log")
-        logger.info("=== %s | split %s | args: %s", attack, split, vars(run_args))
-        try:
-            _run(attack, score_fn, run_args, name, eval_set, submission_path(stem, output_dir),
-                 token, device, get_model)
-        except Exception:
-            logger.exception("%s failed", attack)
-            raise
-        finally:
-            _free_memory(device)
-
-
-def load_rows(split: str, args, token) -> pd.DataFrame:
-    """Rows to score: an HF split, or a partition (utilities.splits) of one."""
-    if split in PARTITIONS:
-        return load_partition(split, args.languages, args.cache_dir, token, args.sample_limit,
-                              config_path=args.config)
-    return load_split(args.languages, split, args.cache_dir, token, args.sample_limit)
-
-
-def related_splits(split: str) -> list:
-    """Splits whose score files may already hold scores for this split's rows: a partition's HF split, or an
-    HF split's partitions."""
-    if split in PARTITIONS:
-        return [HF_SPLIT_OF[split]]
-    return [p for p in PARTITIONS if HF_SPLIT_OF[p] == split]
-
-
-def reuse_scores(submission_file, todo, name: str, attack: str, tags: list) -> int:
-    """Copy scores of `todo` ids from the score files of related splits (any eval set) into `submission_file`."""
-    wanted, found = set(todo), {}
-    for tag in tags:
-        pattern = glob.escape(str(submission_file.parent / f"submission_{name}_{attack}_{tag}_")) + "*.csv"
-        for path in sorted(glob.glob(pattern)):
-            for sample_id, score in read_scores(path).items():
-                if sample_id in wanted and sample_id not in found:
-                    found[sample_id] = score
-    if found:
-        append_scores(submission_file, list(found), list(found.values()))
-        logger.info("Reused %d scores from the score files of %s", len(found), ", ".join(tags))
-    return len(found)
-
-
-def previous_runtime(name: str, attack: str, tags: list, eval_set: str) -> dict:
-    """Runtime columns of an earlier Results row (attack, first tag found, eval_set); NaN if none."""
-    results = load_results(results_path(OUTPUT_DIR, name))
-    for tag in tags:
-        rows = results[(results["attack"] == attack) & (results["split"] == tag) &
-                       (results["eval_set"] == eval_set) & (results["language"] == "ALL")]
-        if len(rows):
-            return {col: rows.iloc[0][col] for col in RUNTIME_COLS}
-    return {col: float("nan") for col in RUNTIME_COLS}
-
-
-def _run(attack, score_fn, args, name, eval_set, submission_file, token, device, get_model) -> None:
-    tag = args.split
-    # The submission file is the run's output, saved after every batch.
-    # Exists and complete: record metrics from it (or re-score with --overwrite). Exists and partial: resume.
-    df = load_rows(args.split, args, token)
-    if df.empty:
-        logger.warning("No rows in split %s for languages %s with sample limit %s: skipping this split",
-                       tag, " ".join(args.languages), args.sample_limit)
-        return
-    saved = read_scores(submission_file)
-    outside = set(saved) - set(df.index)
-    complete = df.index.isin(list(saved)).all()
-    if args.overwrite and (complete or outside):
-        logger.info("=== overwrite: re-scoring %s ===", submission_file.name)
-        submission_file.unlink()
-        saved, outside, complete = {}, set(), False
-    if outside:
-        raise ValueError(f"{submission_file} holds {len(outside):,} ids that are not in split {tag} "
-                         f"(e.g. {sorted(outside)[0]}); pass --overwrite to score this split from scratch")
-    related = related_splits(args.split)
-    runtime = None
-    if complete:
-        logger.info("%s already complete: %s. Recording metrics from the saved scores; pass --overwrite to "
-                    "score again.", attack, submission_file)
-    else:
-        if saved:
-            logger.info("Resuming %s: %d/%d files already scored", submission_file.name, len(saved), len(df))
-        todo = df.index[~df.index.isin(list(saved))]
-        reused = 0 if args.overwrite else reuse_scores(submission_file, todo, name, attack, related)
-        todo = todo[~todo.isin(list(read_scores(submission_file)))]
-        if len(todo):
-            runtime = _score(attack, score_fn, args, eval_set, tag, df, todo, submission_file, device, get_model)
-        elif reused:
-            logger.info("Every remaining file was reused: no model needed")
-    if runtime is None:  # nothing scored in this session: keep the runtime of the run that scored these files
-        runtime = previous_runtime(name, attack, [tag] + related, eval_set)
-    df["membership_score"] = df.index.map(read_scores(submission_file)).astype(float)
-    logger.info("Submission: %s", submission_file)
-
-    if "label" not in df.columns or df["label"].isna().all():
-        logger.warning("No labels in this split: skipping metrics, figures and tables.")
-        return
-    record_metrics(attack, tag, eval_set, name, df, runtime, submission_file, args.save_reports)
-
-
-def _score(attack, score_fn, args, eval_set, tag, df, todo, submission_file, device, get_model) -> dict:
-    """Score the `todo` files, appending each batch to the submission file; returns the runtime columns."""
-    m = get_model()
-    logger.info("model=%s device=%s dtype=%s max_length=%s split=%s eval_set=%s attack=%s n=%d to_score=%d",
-                args.model, device, m["dtype"], m["max_length"], tag, eval_set, attack, len(df), len(todo))
-    ctx = SimpleNamespace(model=m["model"], tokenizer=m["tokenizer"], device=device, max_length=m["max_length"],
-                          args=args)
-    if device.type == "cuda":
-        torch.cuda.reset_peak_memory_stats()  # peak memory per split
-    texts = df.loc[todo, "content"].tolist()
-    peak = 0.0
-    start = time.perf_counter()
-    n_done = len(df) - len(todo)
-    next_pct = 10 * (100 * n_done // len(df) // 10 + 1)  # first 10% step not yet reached
-    with logging_redirect_tqdm():
-        for i in tqdm(range(0, len(texts), args.batch_size), desc=f"Scoring ({attack})"):
-            batch_ids = todo[i:i + args.batch_size]
-            append_scores(submission_file, batch_ids, score_fn(texts[i:i + args.batch_size], ctx))
-            peak = max(peak, _peak_mem_mb(device))
-            n_done += len(batch_ids)
-            while 100 * n_done / len(df) >= next_pct:  # readable progress for batch-job logs
-                logger.info("scored %s/%s (%d%%)", f"{n_done:,}", f"{len(df):,}", next_pct)
-                next_pct += 10
-    ms_per_sample = 1000 * (time.perf_counter() - start) / len(texts)  # this session only
-    return dict(max_length=m["max_length"], dtype=m["dtype"], ms_per_sample=ms_per_sample, peak_mem_mb=peak)
-
-
-def record_metrics(attack, split, eval_set, name, df, runtime: dict, submission_file, save_reports: bool = False) -> None:
-    """Metrics of df[label, membership_score, language] into Results (overall + per language); with
-    `save_reports`, also the model's results table and the attack's ROC figure."""
-    common = dict(attack=attack, split=split, eval_set=eval_set, **runtime, timestamp=timestamp(),
-                  submission_file=relative_path(submission_file))
-    rows = []
-    for lan, g in [("ALL", df)] + list(df.groupby("language")):
-        labels, s = g["label"], g["membership_score"]
-        rows.append(dict(common, language=lan, n_samples=len(g), n_members=int(labels.fillna(False).sum()),
-                         auc_roc=auc_roc(labels, s), tpr_at_1pct_fpr=tpr_at_fpr(labels, s),
-                         threshold_1pct_fpr=threshold_at_fpr(labels, s)))
-
-    # Results and the model's table are shared by parallel jobs: write them under a lock.
-    # S_nov columns stay empty here; they are filled by the novelty step.
-    results_file = results_path(OUTPUT_DIR, name)
-    with results_lock(results_file):
-        results = upsert_results(load_results(results_file), rows)
-        save_results(results, results_file)
-        table_paths = save_results_table(OUTPUT_DIR, name, split, eval_set, results) if save_reports else []
-    logger.info("Results: %s", results_file)
-    if save_reports:
-        for path in table_paths:
-            logger.info("Table: %s", path)
-        for path in save_roc_figure(OUTPUT_DIR, name, attack, split, eval_set, df):
-            logger.info("Figure: %s", path)
-
-    overall = rows[0]
-    logger.info("%s: AUC=%.4f  TPR@1%%FPR=%.4f", attack, overall["auc_roc"], overall["tpr_at_1pct_fpr"])

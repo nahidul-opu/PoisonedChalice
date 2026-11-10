@@ -21,6 +21,7 @@ cp config.example.json config.json
 |---|---|---|
 | `hf_token` | none | Hugging Face token for the dataset and gated models |
 | `cache_dir` | `.cache` | dataset cache (`--cache-dir` overrides it) |
+| `features_dir` | none | feature store root for `learned_attack/extract_features.py` (`--features-dir` overrides it) |
 | `hf_home` | Hugging Face's own default (Slurm scripts: `.hf_home`) | `HF_HOME`, the model cache. An `HF_HOME` already in the environment wins |
 | `seed` | `42` | the one global seed for everything random (data splits first) |
 | `slurm.account` | required for `submit_baselines.sh` | `sbatch --account` |
@@ -93,7 +94,7 @@ python baseline/loss_attack.py --model bigcode/starcoder2-3b --split validation 
 | `--cache-dir` | `cache_dir` in `config.json`, else `.cache` | dataset cache |
 | `--config` | `config.json` | settings file (see [Setup](#setup)) |
 | `--save-reports` | off | also write the results table and the ROC figure; without it a run only updates the Results CSV |
-| `--overwrite` | off | re-score from scratch when the submission file is already complete (see below) |
+| `--overwrite` | off | delete the split's score file and score it from scratch (no reuse from related splits) |
 | `--k` | 20 | Min-K% only: percent of tokens to average |
 
 The model always runs in its own checkpoint dtype and at its own context length (16,384 tokens for StarCoder2), so long files need a lot of memory. Baseline runs don't compute S_nov; see [Novelty](#novelty-s_nov-and-s_final) below.
@@ -104,7 +105,7 @@ Scores are appended to the submission file after every batch. Each run writes to
 
 - **The file doesn't exist:** a new run starts.
 - **The file exists but is incomplete:** the run resumes, scoring only the files that are missing.
-- **The file is complete:** nothing is scored and the model is not loaded; the metrics (and with `--save-reports` the table and figure) are recorded again from the saved scores. `--overwrite` re-scores it from scratch.
+- **The file is complete:** nothing is scored and the model is not loaded; the metrics (and with `--save-reports` the table and figure) are recorded again from the saved scores. This replaces the attack's Results rows, so their S_nov columns are cleared until the novelty step runs again. `--overwrite` deletes the file and scores the split from scratch, also a partial one.
 - **Scores of the same rows exist under the related split** (test ⊂ validation, fit and dev ⊂ train, any eval set): they are copied instead of scored again.
 - **No rows** (e.g. a language without dev rows): the split is skipped with a warning.
 - **The file holds ids outside the split** (e.g. dev scored before a seed change): the run stops; `--overwrite` starts that split again.
@@ -143,6 +144,27 @@ python evaluate.py --model bigcode/starcoder2-3b --attacks LOSS --scores-dir Out
 - **Matching the eval set:** pass the same `--languages` and `--sample-limit` to both steps and the attack runs.
 
 Rebuild the reference tables (step 1) after re-running a baseline or adding one; re-running a baseline clears its S_nov columns.
+
+## Learned attack: feature extraction
+
+`learned_attack/extract_features.py` runs the target model once per batch (`output_hidden_states`) and stores per-file features from the transformer blocks (`hidden_states[1..L]`) for training an attack model later. It uses the runner's shared core (same `--split`, `--languages`, `--sample-limit`, `--batch-size`, resume and logging as the baselines) but writes to the feature store instead of a score file, and reads no labels.
+
+Feature functions are registered in that file with `@feature("name")`; each gets the batch's forward pass and returns one dict of arrays per file. All selected functions (`--features`, default all) share one forward pass. None are registered yet, so the script stops with a message.
+
+```bash
+python learned_attack/extract_features.py --model bigcode/starcoder2-3b                     # fit, dev and validation
+python learned_attack/extract_features.py --model bigcode/starcoder2-3b --split dev --languages Python --sample-limit 20
+```
+
+| Option | Default | Description |
+|---|---|---|
+| `--split` | `fit dev validation` | one store per split; test is part of validation |
+| `--features` | all registered | feature functions to run |
+| `--features-dir` | `features_dir` in `config.json` | root of the feature store (required one way or the other) |
+| `--files-per-chunk` | `256` | files per saved chunk |
+| `--overwrite` | off | delete the split's store and extract it again |
+
+The store is `<features_dir>/<model>/<split>_<eval_set>/`: `meta.json` (settings, model config, runtime) and `chunk_00000.npz`, … Each chunk holds `sample_ids`, `valid` (False for files under 2 tokens) and per feature `<name>__data` (files concatenated on axis 0) plus `<name>__offsets`. Chunks are written atomically. A rerun skips stored files, a complete split loads no model, and settings that differ from `meta.json` stop the run until `--overwrite`. Read records with `utilities.feature_store.FeatureStore(path).iter_records()`.
 
 ### Running on HPC (Slurm)
 

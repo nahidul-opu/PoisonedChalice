@@ -235,3 +235,6 @@ Output/Logs/
 
 # Lock files (filelock, datasets)
 *.lock
+
+# Feature store (features_dir in config.json)
+.features/

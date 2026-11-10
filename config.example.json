@@ -3,6 +3,7 @@
   "cache_dir": ".cache",
   "hf_home": ".hf_home",
   "seed": 42,
+  "features_dir": ".features",
   "slurm": {
     "account": "def-yourpi",
     "mail_user": "you@example.com",
