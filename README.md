@@ -149,7 +149,16 @@ Rebuild the reference tables (step 1) after re-running a baseline or adding one;
 
 `learned_attack/extract_features.py` runs the target model once per batch (`output_hidden_states`) and stores per-file features from the transformer blocks (`hidden_states[1..L]`) for training an attack model later. It uses the runner's shared core (same `--split`, `--languages`, `--sample-limit`, `--batch-size`, resume and logging as the baselines) but writes to the feature store instead of a score file, and reads no labels.
 
-Feature functions are registered in that file with `@feature("name")`; each gets the batch's forward pass and returns one dict of arrays per file. All selected functions (`--features`, default all) share one forward pass. None are registered yet, so the script stops with a message.
+To design a feature function, use `learned_attack/feature_playground.ipynb`: it loads a small model (StarCoderBase-1B by default; set `PC_NOTEBOOK_MODEL` to change it), runs the extractor's forward pass once on a few files of a partition, and lets you re-run a feature function on those cached passes, inspect its outputs (shapes, per-block means for members vs non-members, token-by-token heatmaps) and check it against `extract_fn`.
+
+Feature functions are registered in that file with `@feature("name")`; each gets the batch's forward pass and returns one dict of arrays per file. All selected functions (`--features`, default all) share one forward pass. They keep `--n-layers` blocks (default 10), picked evenly by relative depth (`ceil(i·L/N)`, ending with the last block), so every model gives the same number of columns; the blocks of a store are `select_layers(L, n_layers)` with L from `meta.json`. Two are registered:
+
+| Feature | Keys (per file) | What |
+|---|---|---|
+| `block_change` | `norm`, `step`, `cos`: `[n tokens, N]` | norm of each kept block's output, relative step ‖h_l − h_(l−1)‖/‖h_(l−1)‖ from the block's input, cosine between the two (`norm` float32, the rest float16) |
+| `logit_lens` | `nll`, `entropy`, `logp_std`: `[n − 1, N]` | each kept block read through the final norm and LM head (the last block: the model's logits); row t predicts token t+1: loss −log p(next token), entropy, std of log p (float16) |
+
+With StarCoder2-3B and the default 10 blocks, the store takes about 10 GB for fit and about 1 GB each for dev and validation.
 
 ```bash
 python learned_attack/extract_features.py --model bigcode/starcoder2-3b                     # fit, dev and validation
@@ -160,11 +169,31 @@ python learned_attack/extract_features.py --model bigcode/starcoder2-3b --split 
 |---|---|---|
 | `--split` | `fit dev validation` | one store per split; test is part of validation |
 | `--features` | all registered | feature functions to run |
+| `--n-layers` | `10` | blocks to keep, evenly by relative depth; `all` keeps every block |
 | `--features-dir` | `features_dir` in `config.json` | root of the feature store (required one way or the other) |
 | `--files-per-chunk` | `256` | files per saved chunk |
 | `--overwrite` | off | delete the split's store and extract it again |
 
 The store is `<features_dir>/<model>/<split>_<eval_set>/`: `meta.json` (settings, model config, runtime) and `chunk_00000.npz`, … Each chunk holds `sample_ids`, `valid` (False for files under 2 tokens) and per feature `<name>__data` (files concatenated on axis 0) plus `<name>__offsets`. Chunks are written atomically. A rerun skips stored files, a complete split loads no model, and settings that differ from `meta.json` stop the run until `--overwrite`. Read records with `utilities.feature_store.FeatureStore(path).iter_records()`.
+
+### Extraction on HPC (Slurm)
+
+One GPU task per split, with the same one-time setup as the baselines (below). Set `features_dir` in the cluster's `config.json` to storage with room (project or scratch space), then:
+
+```bash
+bash slurm/submit_extract.sh
+SPLITS="dev" EXTRA_ARGS="--n-layers all" bash slurm/submit_extract.sh
+```
+
+| Variable | Default |
+|---|---|
+| `MODEL` | `bigcode/starcoder2-3b` |
+| `SPLITS` | `fit dev validation` |
+| `BATCH_SIZE` | `2` (files per forward pass; every hidden state of a batch stays in memory) |
+| `EXTRA_ARGS` | none (any extractor option, e.g. `--n-layers all`, `--features logit_lens`, `--overwrite`) |
+| `MAX_PARALLEL` | no cap |
+
+Each task has 24 hours. fit (46,540 files) may need more: resubmit the same command and it resumes from the stored chunks; a finished split is skipped without loading the model. Job output goes to `Output/slurm_logs/pc-extract-*.out` and the extraction log to `Output/Logs/extract_<model>_<split>_all.log`.
 
 ### Running on HPC (Slurm)
 
