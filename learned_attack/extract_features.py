@@ -12,9 +12,10 @@ select_layers(L, n_layers), with L in meta.json's model_config.
 
 Features (per file, one row per token, one column per kept block):
 - block_change/norm, /step, /cos: [n, N]: norm of the block output, relative step ‖h_l − h_(l−1)‖/‖h_(l−1)‖
-  from the block's input, and the cosine between the two.
-- logit_lens/nll, /entropy, /logp_std: [n − 1, N]: the block read through the final norm and LM head (the
-  last block: the model's own logits); row t predicts token t+1: loss −log p(next), entropy, std of log p.
+  from the block's input, and the cosine between the two (raw block outputs: the last block before the final norm).
+- logit_lens/nll, /entropy, /logp_std: [n − 1, N]: the block read through the final norm, LM head and the
+  model's logit post-processing (the last block: the model's own logits); row t predicts token t+1:
+  loss −log p(next), entropy, std of log p.
 
 Usage:
     python learned_attack/extract_features.py --model bigcode/starcoder2-3b                 # fit, dev, validation
@@ -47,17 +48,27 @@ def feature(name: str) -> Callable:
 
 @dataclass
 class Forward:
-    """One batch after the forward pass (right-padded)."""
+    """One batch after the forward pass (right-padded).
+
+    transformers returns the last entry of hidden_states after the final norm, so the raw output of the last
+    block is captured separately (`last_block`, the final norm's input); `states` and `blocks` use it.
+    """
     input_ids: torch.Tensor  # [B, T]
     attention_mask: torch.Tensor  # [B, T]
     lengths: list  # real tokens per file
-    hidden_states: tuple  # L + 1 tensors [B, T, H]: [0] = embeddings, [1..L] = transformer-block outputs
+    hidden_states: tuple  # as transformers returns them: [0] = embeddings, [L] = final norm(last block output)
     logits: torch.Tensor  # [B, T, V]
+    last_block: torch.Tensor  # [B, T, H]: raw output of block L (before the final norm)
+
+    @property
+    def states(self) -> tuple:
+        """L + 1 raw residual states: [0] = embeddings, [l] = output of block l (no final norm)."""
+        return self.hidden_states[:-1] + (self.last_block,)
 
     @property
     def blocks(self) -> tuple:
-        """Transformer-block outputs only: hidden_states[1..L]."""
-        return self.hidden_states[1:]
+        """Raw transformer-block outputs only: states[1..L]."""
+        return self.states[1:]
 
 
 NORM_NAMES = ("norm", "ln_f", "final_layernorm", "final_layer_norm", "norm_f")
@@ -86,6 +97,22 @@ def final_norm(model) -> torch.nn.Module:
     raise RuntimeError(f"No final norm ({', '.join(NORM_NAMES)}) on {type(base).__name__}")
 
 
+def logit_postprocess(model, logits: torch.Tensor) -> torch.Tensor:
+    """What the model's forward does to lm_head's output: Cohere logit_scale, Granite logits_scaling, Gemma 2/3
+    final_logit_softcapping. Applied to the lens logits of lower blocks so they match the model's own logits."""
+    config = model.config.get_text_config() if hasattr(model.config, "get_text_config") else model.config
+    scale = getattr(config, "logit_scale", None)
+    if scale is not None:
+        logits = logits * scale
+    scaling = getattr(config, "logits_scaling", None)
+    if scaling is not None:
+        logits = logits / scaling
+    cap = getattr(config, "final_logit_softcapping", None)
+    if cap is not None:
+        logits = torch.tanh(logits / cap) * cap
+    return logits
+
+
 # --- Feature functions: fn(fwd, ctx) -> one dict {key: array} per file ----------------------------------------
 
 @feature("block_change")
@@ -93,15 +120,15 @@ def final_norm(model) -> torch.nn.Module:
 def block_change(fwd: "Forward", ctx) -> list:
     """Per token and kept block l: norm of h_l, relative step ‖h_l − h_(l−1)‖/‖h_(l−1)‖, cos(h_l, h_(l−1)).
 
-    h_0 is the embedding output, so block 1 is compared with its input too. Norm is float32 (activations can
-    exceed the float16 range); step and cos are float16.
+    h_0 is the embedding output, so block 1 is compared with its input too; h_L is the raw last block output
+    (before the final norm). Norm is float32 (activations can exceed the float16 range); step and cos are float16.
     """
-    blocks = selected_blocks(fwd, ctx)
+    blocks, states = selected_blocks(fwd, ctx), fwd.states
     out = []
     for i, n in enumerate(fwd.lengths):
         norm, step, cos = [], [], []
         for l in blocks:
-            cur, prev = fwd.hidden_states[l][i, :n].float(), fwd.hidden_states[l - 1][i, :n].float()
+            cur, prev = states[l][i, :n].float(), states[l - 1][i, :n].float()
             norm.append(cur.norm(dim=-1))
             step.append((cur - prev).norm(dim=-1) / prev.norm(dim=-1).clamp_min(1e-6))
             cos.append(torch.nn.functional.cosine_similarity(cur, prev, dim=-1))
@@ -116,19 +143,19 @@ def block_change(fwd: "Forward", ctx) -> list:
 def logit_lens(fwd: "Forward", ctx) -> list:
     """Per predicted token (row t predicts token t+1) and kept block: loss, entropy and std of log p (float16).
 
-    A block below the last is read through the final norm and the LM head; the last block uses the model's
-    own logits (transformers already normalises hidden_states[-1]).
+    A block below the last is read through the final norm, the LM head and the model's logit post-processing
+    (`logit_postprocess`); the last block uses the model's own logits. Files under 2 tokens get 0 rows.
     """
-    norm, head = final_norm(ctx.model), ctx.model.get_output_embeddings()
     blocks, L = selected_blocks(fwd, ctx), len(fwd.blocks)
     out = []
     for i, n in enumerate(fwd.lengths):
-        targets = fwd.input_ids[i, 1:n]                                   # next tokens, [n-1]
-        values = torch.empty(3, n - 1, len(blocks), device=targets.device)  # nll, entropy, logp_std
+        m = max(n - 1, 0)                                                 # predicted tokens
+        targets = fwd.input_ids[i, 1:1 + m]                               # next tokens, [m]
+        values = torch.empty(3, m, len(blocks), device=targets.device)    # nll, entropy, logp_std
         for j, l in enumerate(blocks):
-            for s in range(0, n - 1, LENS_CHUNK):
-                e = min(s + LENS_CHUNK, n - 1)
-                logits = fwd.logits[i, s:e] if l == L else head(norm(fwd.hidden_states[l][i, s:e]))
+            for s in range(0, m, LENS_CHUNK):
+                e = min(s + LENS_CHUNK, m)
+                logits = fwd.logits[i, s:e] if l == L else lens_logits(ctx.model, fwd.blocks[l - 1][i, s:e])
                 logp = torch.log_softmax(logits.float(), dim=-1)
                 p = logp.exp()
                 entropy = -(p * logp).sum(-1)
@@ -140,10 +167,16 @@ def logit_lens(fwd: "Forward", ctx) -> list:
     return out
 
 
+def lens_logits(model, h: torch.Tensor) -> torch.Tensor:
+    """Logit lens of raw block outputs h [..., H]: final norm, LM head, logit post-processing."""
+    return logit_postprocess(model, model.get_output_embeddings()(final_norm(model)(h)))
+
+
 @torch.inference_mode()
 def forward(texts, ctx) -> Optional[Forward]:
     """Tokenize (right padding, truncation at the model's context length) and run one forward pass.
 
+    The final norm's input (the raw last block output) is captured with a pre-hook during the pass.
     Returns None, without running the model, when no text has 2 tokens.
     """
     tokens = ctx.tokenizer(texts, return_tensors="pt", padding=True,
@@ -151,8 +184,21 @@ def forward(texts, ctx) -> Optional[Forward]:
     lengths = tokens["attention_mask"].sum(dim=1).tolist()
     if max(lengths, default=0) < 2:
         return None
-    out = ctx.model(**tokens, output_hidden_states=True, use_cache=False)
-    return Forward(tokens["input_ids"], tokens["attention_mask"], lengths, out.hidden_states, out.logits)
+    captured = []
+
+    def capture(module, args, kwargs):
+        captured.append(args[0] if args else next(iter(kwargs.values())))
+
+    handle = final_norm(ctx.model).register_forward_pre_hook(capture, with_kwargs=True)
+    try:
+        out = ctx.model(**tokens, output_hidden_states=True, use_cache=False)
+    finally:
+        handle.remove()
+    if len(captured) != 1 or captured[0].shape != out.hidden_states[-1].shape:
+        raise RuntimeError(f"Expected one call of the final norm on [B, T, H] during the forward pass, got "
+                           f"{[tuple(c.shape) for c in captured]}")
+    return Forward(tokens["input_ids"], tokens["attention_mask"], lengths, out.hidden_states, out.logits,
+                   captured[0])
 
 
 @torch.inference_mode()
