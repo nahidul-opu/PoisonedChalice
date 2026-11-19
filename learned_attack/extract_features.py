@@ -17,6 +17,11 @@ Features (per file, one row per token, one column per kept block):
   model's logit post-processing (the last block: the model's own logits); row t predicts token t+1:
   loss −log p(next), entropy, std of log p.
 
+Pooled features (per file, one row per kept block; independent of each other):
+- mean_pool/hidden: [N, H] float32: mean of the raw block output over the file's tokens.
+- weighted_pool/hidden: [N, H] float32: SERSEM-weighted mean (utilities/token_weights.py, dictionary rule off).
+  Size: N·H·4 bytes per file and feature (StarCoder2-3B, N = 10: 123 KB; about 5.7 GB for fit).
+
 Usage:
     python learned_attack/extract_features.py --model bigcode/starcoder2-3b                 # fit, dev, validation
     python learned_attack/extract_features.py --model bigcode/starcoder2-3b --split dev --languages Python --sample-limit 20
@@ -59,6 +64,7 @@ class Forward:
     hidden_states: tuple  # as transformers returns them: [0] = embeddings, [L] = final norm(last block output)
     logits: torch.Tensor  # [B, T, V]
     last_block: torch.Tensor  # [B, T, H]: raw output of block L (before the final norm)
+    texts: Optional[list] = None  # the batch's source files (for features that need the text, e.g. token weights)
 
     @property
     def states(self) -> tuple:
@@ -167,6 +173,51 @@ def logit_lens(fwd: "Forward", ctx) -> list:
     return out
 
 
+def _pool_blocks(fwd: "Forward", ctx, pool) -> list:
+    """[N, H] float32 per file: pool(h) [B, H] of every kept raw block output h [B, T, H]."""
+    pooled = torch.stack([pool(fwd.blocks[l - 1]) for l in selected_blocks(fwd, ctx)], dim=1)  # [B, N, H]
+    return list(pooled.cpu().numpy().astype(np.float32))
+
+
+@feature("mean_pool")
+@torch.inference_mode()
+def mean_pool(fwd: "Forward", ctx) -> list:
+    """Per kept block: mean of the raw block output over the file's tokens (padding excluded).
+
+    hidden: [N, H] float32 (row j = block select_layers(L, N)[j]; the last block before the final norm).
+    """
+    mask = fwd.attention_mask.unsqueeze(-1).float()                                # [B, T, 1]
+    count = mask.sum(dim=1).clamp_min(1)
+
+    def pool(h):
+        return (h.float() * mask).sum(dim=1) / count
+
+    return [{"hidden": hidden} for hidden in _pool_blocks(fwd, ctx, pool)]
+
+
+TOKEN_WEIGHTER = None  # utilities.token_weights.TokenWeighter, created on first use
+
+
+@feature("weighted_pool")
+@torch.inference_mode()
+def weighted_pool(fwd: "Forward", ctx) -> list:
+    """Per kept block: SERSEM-weighted mean of the raw block output over the file's tokens.
+
+    Token weights from utilities/token_weights.py (computed once per batch from the source texts; language detected
+    from the parse). The dictionary rule is off so that every machine gives the same weights (it needs the enchant
+    C library). hidden: [N, H] float32, rows as in mean_pool.
+    """
+    global TOKEN_WEIGHTER
+    if fwd.texts is None:
+        raise ValueError("weighted_pool needs the source texts in Forward.texts (use forward(texts, ctx))")
+    if TOKEN_WEIGHTER is None:
+        from utilities.token_weights import TokenWeighter
+        TOKEN_WEIGHTER = TokenWeighter(dictionary=False)
+    tw = TOKEN_WEIGHTER.prepare(fwd.texts, ctx.tokenizer, fwd.input_ids, fwd.attention_mask,
+                                max_length=ctx.max_length)
+    return [{"hidden": hidden} for hidden in _pool_blocks(fwd, ctx, tw.pool)]
+
+
 def lens_logits(model, h: torch.Tensor) -> torch.Tensor:
     """Logit lens of raw block outputs h [..., H]: final norm, LM head, logit post-processing."""
     return logit_postprocess(model, model.get_output_embeddings()(final_norm(model)(h)))
@@ -198,7 +249,7 @@ def forward(texts, ctx) -> Optional[Forward]:
         raise RuntimeError(f"Expected one call of the final norm on [B, T, H] during the forward pass, got "
                            f"{[tuple(c.shape) for c in captured]}")
     return Forward(tokens["input_ids"], tokens["attention_mask"], lengths, out.hidden_states, out.logits,
-                   captured[0])
+                   captured[0], list(texts))
 
 
 @torch.inference_mode()
