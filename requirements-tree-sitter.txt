@@ -1,0 +1,8 @@
+# tree-sitter parsers for utilities/token_weights.py (SERSEM token weights, the weighted_pool feature).
+# Separate from requirements.txt because some clusters cannot build them from source (see README).
+tree-sitter==0.25.2
+tree-sitter-go==0.25.0
+tree-sitter-java==0.23.5
+tree-sitter-python==0.25.0
+tree-sitter-ruby==0.23.1
+tree-sitter-rust==0.24.0

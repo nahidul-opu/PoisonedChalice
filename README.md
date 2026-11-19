@@ -8,8 +8,10 @@ White-box membership inference attacks on code language models for the
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements.txt -r requirements-tree-sitter.txt
 ```
+
+`requirements-tree-sitter.txt` holds the tree-sitter parsers for the SERSEM token weights (`utilities/token_weights.py`, the `weighted_pool` feature). On a cluster that cannot build them, install them as in [Tree-sitter on a cluster](#tree-sitter-on-a-cluster).
 
 Copy `config.example.json` to `config.json` (gitignored) and fill it in:
 
@@ -151,12 +153,16 @@ Rebuild the reference tables (step 1) after re-running a baseline or adding one;
 
 To design a feature function, use `learned_attack/feature_playground.ipynb`: it loads a small model (StarCoderBase-1B by default; set `PC_NOTEBOOK_MODEL` to change it), runs the extractor's forward pass once on a few files of a partition, and lets you re-run a feature function on those cached passes, inspect its outputs (shapes, per-block means for members vs non-members, token-by-token heatmaps) and check it against `extract_fn`.
 
-Feature functions are registered in that file with `@feature("name")`; each gets the batch's forward pass and returns one dict of arrays per file. All selected functions (`--features`, default all) share one forward pass. They keep `--n-layers` blocks (default 10), picked evenly by relative depth (`ceil(i·L/N)`, ending with the last block), so every model gives the same number of columns; the blocks of a store are `select_layers(L, n_layers)` with L from `meta.json`. Two are registered:
+Feature functions are registered in that file with `@feature("name")`; each gets the batch's forward pass and returns one dict of arrays per file. All selected functions (`--features`, default all) share one forward pass. They keep `--n-layers` blocks (default 10), picked evenly by relative depth (`ceil(i·L/N)`, ending with the last block), so every model gives the same number of columns; the blocks of a store are `select_layers(L, n_layers)` with L from `meta.json`. Four are registered:
 
 | Feature | Keys (per file) | What |
 |---|---|---|
 | `block_change` | `norm`, `step`, `cos`: `[n tokens, N]` | norm of each kept block's output, relative step ‖h_l − h_(l−1)‖/‖h_(l−1)‖ from the block's input, cosine between the two (`norm` float32, the rest float16) |
 | `logit_lens` | `nll`, `entropy`, `logp_std`: `[n − 1, N]` | each kept block read through the final norm and LM head (the last block: the model's logits); row t predicts token t+1: loss −log p(next token), entropy, std of log p (float16) |
+| `mean_pool` | `hidden`: `[N, H]` | mean of each kept block's output over the file's tokens (float32) |
+| `weighted_pool` | `hidden`: `[N, H]` | SERSEM-weighted mean of each kept block's output (`utilities/token_weights.py`, needs tree-sitter; float32) |
+
+The two pools are independent; each takes N·H·4 bytes per file (StarCoder2-3B, N = 10: about 5.7 GB for fit; N = 30: about 17 GB). Without tree-sitter, `weighted_pool` silently falls back to regex weights (one warning in the log), so check the install first (below).
 
 With StarCoder2-3B and the default 10 blocks, the store takes about 10 GB for fit and about 1 GB each for dev and validation.
 
@@ -204,11 +210,13 @@ One-time setup, from the project root on a **login node**:
 ```bash
 module load python/3.11
 python -m venv .venv-hpc && source .venv-hpc/bin/activate
-pip install -r requirements.txt
+pip install -r requirements.txt   # tree-sitter separately: see "Tree-sitter on a cluster"
 cp config.example.json config.json   # then set hf_token, slurm.account and slurm.mail_user
 mkdir -p Output/slurm_logs
 MODEL=bigcode/starcoder2-3b bash slurm/prefetch.sh   # model, dataset and the split id files
 ```
+
+The extraction's `weighted_pool` feature also needs tree-sitter: see [Tree-sitter on a cluster](#tree-sitter-on-a-cluster).
 
 `config.json` is gitignored, so it has to be created on the cluster too. If your venv is not `.venv-hpc`, set `slurm.venv` to its path. `prefetch.sh` downloads the model into `hf_home` and the dataset into `cache_dir` (by default `.hf_home/` and `.cache/`), because compute nodes usually have no internet, then builds the split id files in `<cache_dir>/splits` (`python -m utilities.splits`), which the default `SPLITS="dev test"` needs. The jobs then run offline from those caches.
 
@@ -246,6 +254,47 @@ Extra `sbatch` options can follow and win over the config, e.g. `bash slurm/subm
 - **Time limit or crash:** resubmit, and every task resumes from its submission file.
 - **Out of memory on long files:** resubmit with a smaller `BATCH_SIZE`.
 - **After the array finishes:** run `build_novelty_baseline.py` (it needs no GPU).
+
+### Tree-sitter on a cluster
+
+On Alliance clusters (Nibi), `pip install -r requirements-tree-sitter.txt` fails: pip does not take PyPI's ready-built Linux wheels there, so it compiles the grammars from source, and the compiler picks up an older `tree_sitter/parser.h` from the system (`unknown type name 'TSCharacterRange'`, `'TSLanguage' has no member named ...`). Changing the grammar version does not help. Because one failed build stops the whole `pip install`, none of the parsers gets installed.
+
+Install PyPI's ready-built wheels instead, from the project root on a **login node**, with the HPC venv active (the venv the jobs use: `slurm.venv`, else `.venv-hpc`):
+
+```bash
+module load gcc arrow python/3.11
+source .venv-hpc/bin/activate
+```
+
+1. Download the wheels for Linux and Python 3.11 (the versions in `requirements-tree-sitter.txt`):
+
+   ```bash
+   pip download --no-deps --only-binary=:all: --platform manylinux2014_x86_64 --python-version 3.11 --implementation cp -d wheels/tree-sitter -r requirements-tree-sitter.txt
+   ```
+
+2. The Alliance pip also refuses wheels whose file name says `manylinux`, so rename the platform tag (the wheels only need the C library):
+
+   ```bash
+   cd wheels/tree-sitter && for f in *manylinux*.whl; do mv "$f" "${f%%-manylinux*}-linux_x86_64.whl"; done; ls; cd -
+   ```
+
+   `ls` should list six wheels: `tree_sitter` and `tree_sitter_{go,java,python,ruby,rust}`.
+
+3. Install them:
+
+   ```bash
+   pip install --no-deps wheels/tree-sitter/*.whl
+   ```
+
+4. Check that all five parsers load and parse:
+
+   ```bash
+   python -c "from utilities.token_weights import _parsers, detect_language; print(sorted(_parsers())); print(detect_language('fn main() { let x = 1; }'), detect_language('class A\n  def f; end\nend\n'))"
+   ```
+
+   It should print `['Go', 'Java', 'Python', 'Ruby', 'Rust']` and `Rust Ruby`. `No module named 'tree_sitter'` means the wrong venv is active or step 3 did not run; `[]` with a warning means a parser is missing.
+
+Do not extract `weighted_pool` until step 4 passes: without the parsers every file silently gets the regex weights. `wheels/` is gitignored. pyenchant (the optional dictionary rule, in `requirements.txt`) is not needed: `weighted_pool` runs with that rule off.
 
 ### Outputs
 
