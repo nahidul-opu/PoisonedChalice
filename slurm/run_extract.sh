@@ -1,6 +1,7 @@
 #!/bin/bash
 # Feature extraction (learned_attack/extract_features.py), one split per Slurm array task.
-# Submit with slurm/submit_extract.sh, which sizes the array from SPLITS:
+# Submit with slurm/submit_extract.sh, which submits one job per split with its own time limit
+# (fit: FIT_TIME, default 12 h; other splits: SPLIT_TIME, default 1 h; the --time below is only the fallback):
 #
 #   bash slurm/submit_extract.sh
 #   SPLITS="dev" EXTRA_ARGS="--n-layers all" bash slurm/submit_extract.sh
