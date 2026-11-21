@@ -237,4 +237,4 @@ Output/Logs/
 *.lock
 
 # Feature store (features_dir in config.json)
-.features/
+.features*/
