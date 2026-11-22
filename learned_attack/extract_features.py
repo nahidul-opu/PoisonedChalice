@@ -25,6 +25,8 @@ Pooled features (per file, one row per kept block; independent of each other):
 - mean_pool/hidden: [N, H] float32: mean of the raw block output over the file's tokens.
 - weighted_pool/hidden: [N, H] float32: SERSEM-weighted mean (utilities/token_weights.py, dictionary rule off).
   Size: N·H·4 bytes per file and feature (StarCoder2-3B, N = 10: 123 KB; about 5.7 GB for fit).
+- last_token/hidden: [N, H] float32: the raw block output at the file's last real token (the state that predicts the
+  token after the file; for a truncated file, the cut point). Same size as a pool.
 
 Usage:
     python learned_attack/extract_features.py --model bigcode/starcoder2-3b                 # fit, dev, validation
@@ -256,6 +258,25 @@ def mean_pool(fwd: "Forward", ctx) -> list:
 
     def pool(h):
         return (h.float() * mask).sum(dim=1) / count
+
+    return [{"hidden": hidden} for hidden in _pool_blocks(fwd, ctx, pool)]
+
+
+@feature("last_token")
+@torch.inference_mode()
+def last_token(fwd: "Forward", ctx) -> list:
+    """Per kept block: the raw block output at the file's last real token.
+
+    Under causal attention this position has seen the whole file; its state predicts the token after the file. For a
+    file truncated at the context length it is the cut point. hidden: [N, H] float32, rows as in mean_pool.
+    """
+    mask = fwd.attention_mask
+    pos = torch.arange(mask.shape[1], device=mask.device)
+    last = (mask * pos).argmax(dim=1)                       # index of the last real token (either padding side)
+    rows = torch.arange(len(last), device=mask.device)
+
+    def pool(h):
+        return h[rows, last].float()
 
     return [{"hidden": hidden} for hidden in _pool_blocks(fwd, ctx, pool)]
 
