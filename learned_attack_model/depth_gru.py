@@ -3,9 +3,9 @@
 Step t = selected block t. Its input is [Dropout(standardised hid_t) ; standardised x_t] (P * H + F values): no learned layer sits
 between the features and the GRU; only the fixed standardisation with training statistics and dropout come first. The GRU's
 input weights are therefore one linear map shared by every block. Then attention (or last-state) pooling over the
-steps, the extra file features e, and the head.
+steps, and the head.
 
-    u_t = [hid_t (P*H) ; x_t (F)]  -> GRU over t = 1..N -> attention pooling -> [z ; e] -> head -> logit
+    u_t = [hid_t (P*H) ; x_t (F)]  -> GRU over t = 1..N -> attention pooling -> head -> logit
 """
 from __future__ import annotations
 
@@ -26,14 +26,12 @@ class DepthGRU(AttackModel):
         n_in = s["n_pools"] * s["hidden_size"] + s["n_scalar"]
         self.encoder = DepthEncoder(n_in, o["hidden"], o["num_layers"], o["cell"], o["bidirectional"], o["pooling"],
                                     o["dropout"])
-        self.head = seq_head(self.encoder.out_dim + s["n_extra"], self.encoder.out_dim, o["dropout"])
+        self.head = seq_head(self.encoder.out_dim, self.encoder.out_dim, o["dropout"])
         self.options = o
 
-    def forward(self, hid=None, x=None, e=None, return_attn=False):
-        h, x, e = self.standardized(hid, x, e)
+    def forward(self, hid=None, x=None, return_attn=False):
+        h, x = self.standardized(hid, x)
         u = torch.cat([t for t in (h, x) if t is not None], dim=-1)  # [B, N, P*H + F]
         z, a = self.encoder(u)
-        if e is not None:
-            z = torch.cat([z, e], dim=1)
         logit = self.head(z).squeeze(-1)
         return (logit, a) if return_attn else logit

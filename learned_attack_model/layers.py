@@ -8,7 +8,7 @@ import torch
 from torch import nn
 
 HIDDEN_EPS = 1e-3   # added to the per-(step, dim) std of the hidden vectors
-FEATURE_EPS = 1e-6  # added to the std of the scalar and extra features
+FEATURE_EPS = 1e-6  # added to the std of the scalar features
 CELLS = {"gru": nn.GRU, "lstm": nn.LSTM, "rnn": nn.RNN}
 
 
@@ -33,18 +33,16 @@ class InputStats:
     """Standardisation statistics of the training rows. Their shapes fix the model's input sizes (`shapes`).
 
     h_mu, h_sd: [N, P * H] per (step, dim), std + HIDDEN_EPS. x_mu, x_sd: [F] per scalar feature over files and steps,
-    std + FEATURE_EPS. e_mu, e_sd: [n_extra] per column, std + FEATURE_EPS. n_pools: P (0 without hidden vectors).
+    std + FEATURE_EPS. n_pools: P (0 without hidden vectors).
     """
     h_mu: np.ndarray
     h_sd: np.ndarray
     x_mu: np.ndarray
     x_sd: np.ndarray
-    e_mu: np.ndarray
-    e_sd: np.ndarray
     n_pools: int
 
     def __post_init__(self):
-        for name in ("h_mu", "h_sd", "x_mu", "x_sd", "e_mu", "e_sd"):  # own copies: callers' arrays stay untouched
+        for name in ("h_mu", "h_sd", "x_mu", "x_sd"):  # own copies: callers' arrays stay untouched
             setattr(self, name, np.array(getattr(self, name), dtype=np.float32, copy=True))
         self.n_pools = int(self.n_pools)
         if self.h_mu.ndim != 2 or self.h_sd.shape != self.h_mu.shape:
@@ -52,32 +50,30 @@ class InputStats:
         if self.n_pools < 0 or (self.n_pools == 0) != (self.h_mu.shape[1] == 0) or (
                 self.n_pools and self.h_mu.shape[1] % self.n_pools):
             raise ValueError(f"h_mu has {self.h_mu.shape[1]} columns, which is not n_pools = {self.n_pools} times H")
-        for mu, sd in (("x_mu", "x_sd"), ("e_mu", "e_sd")):
-            if getattr(self, mu).ndim != 1 or getattr(self, sd).shape != getattr(self, mu).shape:
-                raise ValueError(f"{mu} / {sd} must be 1-d and of equal length")
+        if self.x_mu.ndim != 1 or self.x_sd.shape != self.x_mu.shape:
+            raise ValueError("x_mu / x_sd must be 1-d and of equal length")
         if self.h_mu.shape[0] < 1:
             raise ValueError("InputStats needs at least one step (N >= 1)")
 
     @property
     def shapes(self):
-        # The input sizes: n_steps (N), n_pools (P), hidden_size (H), n_scalar (F), n_extra.
+        # The input sizes: n_steps (N), n_pools (P), hidden_size (H), n_scalar (F).
         n_steps, width = self.h_mu.shape
         return {"n_steps": n_steps, "n_pools": self.n_pools, "hidden_size": width // self.n_pools if self.n_pools else 0,
-                "n_scalar": len(self.x_mu), "n_extra": len(self.e_mu)}
+                "n_scalar": len(self.x_mu)}
 
     @classmethod
-    def zeros(cls, n_steps, n_pools, hidden_size, n_scalar, n_extra):
+    def zeros(cls, n_steps, n_pools, hidden_size, n_scalar):
         # Placeholder statistics (mean 0, std 1) of the given sizes, e.g. to rebuild a model before load_state_dict.
         width = n_pools * hidden_size
-        return cls(np.zeros((n_steps, width)), np.ones((n_steps, width)), np.zeros(n_scalar), np.ones(n_scalar),
-                   np.zeros(n_extra), np.ones(n_extra), n_pools)
+        return cls(np.zeros((n_steps, width)), np.ones((n_steps, width)), np.zeros(n_scalar), np.ones(n_scalar), n_pools)
 
     @classmethod
-    def fit(cls, hid=(), x=None, e=None, rows=None, batch=1024):
+    def fit(cls, hid=(), x=None, rows=None, batch=1024):
         """Statistics of the training rows.
 
         hid: list of P pool arrays [files, N, H] (float16 memmaps are fine; [] = no hidden vectors); x: [files, N, F]
-        or None; e: [files, n_extra] or None; rows: index or bool mask of the training rows (default: all). NaN and
+        or None; rows: index or bool mask of the training rows (default: all). NaN and
         inf values are ignored (files without a record are NaN rows).
         """
         hid = list(hid)
@@ -90,8 +86,6 @@ class InputStats:
                 raise ValueError(f"hid and x arrays must be [files={n_files}, N={n_steps}, ...], got {a.shape}")
         if len({a.shape[2] for a in hid}) > 1:
             raise ValueError(f"every pool needs the same H, got {[a.shape[2] for a in hid]}")
-        if e is not None and (e.ndim != 2 or e.shape[0] != n_files):
-            raise ValueError(f"e must be [files={n_files}, n_extra], got {e.shape}")
         rows = np.arange(n_files) if rows is None else np.asarray(rows)
         if rows.dtype == bool:
             if rows.shape != (n_files,):
@@ -110,12 +104,11 @@ class InputStats:
         else:
             h_mu = h_sd = np.zeros((n_steps, 0))
         x_mu, x_sd = moments(x, rows, (0, 1), batch) if x is not None else (np.zeros(0), np.zeros(0))
-        e_mu, e_sd = moments(e, rows, 0, batch) if e is not None else (np.zeros(0), np.zeros(0))
-        return cls(h_mu, h_sd, x_mu, x_sd + FEATURE_EPS, e_mu, e_sd + FEATURE_EPS, len(hid))
+        return cls(h_mu, h_sd, x_mu, x_sd + FEATURE_EPS, len(hid))
 
 
 class InputStandardizer(nn.Module):
-    """Standardises hid, x and e with InputStats held as buffers (saved in the state_dict) and checks their shapes.
+    """Standardises hid and x with InputStats held as buffers (saved in the state_dict) and checks their shapes.
 
     Non-finite values (files without a record, missing steps) become 0 after standardising, i.e. the training mean.
     """
@@ -124,14 +117,14 @@ class InputStandardizer(nn.Module):
         super().__init__()
         shapes = stats.shapes
         self.n_steps, self.n_pools, self.hidden_size = shapes["n_steps"], shapes["n_pools"], shapes["hidden_size"]
-        self.n_scalar, self.n_extra = shapes["n_scalar"], shapes["n_extra"]
-        for name in ("h_mu", "h_sd", "x_mu", "x_sd", "e_mu", "e_sd"):  # torch.tensor copies: no memory shared with stats
+        self.n_scalar = shapes["n_scalar"]
+        for name in ("h_mu", "h_sd", "x_mu", "x_sd"):  # torch.tensor copies: no memory shared with stats
             self.register_buffer(name, torch.tensor(getattr(stats, name), dtype=torch.float32))
 
     @property
     def shapes(self):
         return {"n_steps": self.n_steps, "n_pools": self.n_pools, "hidden_size": self.hidden_size,
-                "n_scalar": self.n_scalar, "n_extra": self.n_extra}
+                "n_scalar": self.n_scalar}
 
     @staticmethod
     def _check(t, name, tail):
@@ -158,10 +151,6 @@ class InputStandardizer(nn.Module):
     def scalars(self, x):
         x = self._check(x, "x", (self.n_steps, self.n_scalar))
         return None if x is None else self._standardize(x, self.x_mu, self.x_sd)
-
-    def extra(self, e):
-        e = self._check(e, "e", (self.n_extra,))
-        return None if e is None else self._standardize(e, self.e_mu, self.e_sd)
 
 
 def make_probe(d_in, latent_dim, probe_hidden, dropout):
@@ -266,7 +255,7 @@ class AttackModel(nn.Module):
     """Base of the four models: input standardisation (training statistics as buffers) and dropout on the hidden input.
 
     Subclasses set `arch`, keep their constructor options in `self.options` (so `config` rebuilds the model and saves
-    as JSON; options must be plain Python values, not numpy) and implement forward(hid, x, e) -> logits [B] (higher =
+    as JSON; options must be plain Python values, not numpy) and implement forward(hid, x) -> logits [B] (higher =
     more likely a member).
     """
     arch = None
@@ -280,13 +269,10 @@ class AttackModel(nn.Module):
         self.drop_in = nn.Dropout(in_dropout)
         self.options = {}
 
-    def standardized(self, hid, x, e):
-        # (hidden [B, N, P*H] after dropout, scalars [B, N, F], extra [B, n_extra]), each standardised, or None.
-        sizes = {t.shape[0] for t in (hid, x, e) if t is not None}
-        if len(sizes) > 1:
-            raise ValueError(f"hid, x and e have different batch sizes {sorted(sizes)}")
+    def standardized(self, hid, x):
+        # (hidden [B, N, P*H] after dropout, scalars [B, N, F] or None), each standardised.
         h = self.standardizer.hidden(hid)
-        return (None if h is None else self.drop_in(h)), self.standardizer.scalars(x), self.standardizer.extra(e)
+        return (None if h is None else self.drop_in(h)), self.standardizer.scalars(x)
 
     @property
     def config(self):
@@ -302,4 +288,4 @@ class AttackModel(nn.Module):
     def describe(self):
         s = self.shapes
         return (f"{type(self).__name__}: N={s['n_steps']} steps, P={s['n_pools']} pools x H={s['hidden_size']}, "
-                f"F={s['n_scalar']} scalars, {s['n_extra']} extra; {self.n_weights():,} weights")
+                f"F={s['n_scalar']} scalars; {self.n_weights():,} weights")

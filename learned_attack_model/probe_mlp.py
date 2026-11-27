@@ -2,13 +2,13 @@
 
 The ProbeNet of learned_attack/mlp_playground.ipynb. Each selected block (or (block, pool) with probe_input="pool")
 has its own probe, linear or an MLP (`probe_hidden`), mapping its hidden vectors to `latent_dim` values. The latents of
-all blocks, the flattened scalar features and the extra file features go through [Linear -> GELU -> Dropout] per width
+all blocks, and the flattened scalar features go through [Linear -> GELU -> Dropout] per width
 in `hidden`, then Linear(-> 1). Trained end to end.
 
 One difference from ProbeNet: the dropout inside MLP probes is its own option, `probe_dropout`, where ProbeNet used the
 FC `dropout` for both (both default to 0.2). It has no effect with linear probes (probe_hidden=None).
 
-    [probe_1(hid_1) ; ... ; probe_N(hid_N) ; x (N*F) ; e] -> FC -> logit
+    [probe_1(hid_1) ; ... ; probe_N(hid_N) ; x (N*F)] -> FC -> logit
 """
 from __future__ import annotations
 
@@ -27,10 +27,10 @@ class ProbeMLP(AttackModel):
         s = self.shapes
         self.probes = ProbeBank(s["n_steps"], s["n_pools"], s["hidden_size"], o["probe_input"], o["latent_dim"],
                                 o["probe_hidden"], o["share_probes"], o["probe_dropout"])
-        n_in = s["n_steps"] * (self.probes.out_dim + s["n_scalar"]) + s["n_extra"]
+        n_in = s["n_steps"] * (self.probes.out_dim + s["n_scalar"])
         self.head = fc_layers(n_in, o["hidden"], o["dropout"])
         self.options = o
 
-    def forward(self, hid=None, x=None, e=None):
-        h, x, e = self.standardized(hid, x, e)
-        return self.head(join(self.probes(h), x, e)).squeeze(-1)
+    def forward(self, hid=None, x=None):
+        h, x = self.standardized(hid, x)
+        return self.head(join(self.probes(h), x)).squeeze(-1)
