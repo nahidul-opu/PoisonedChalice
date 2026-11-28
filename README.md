@@ -23,7 +23,7 @@ cp config.example.json config.json
 |---|---|---|
 | `hf_token` | none | Hugging Face token for the dataset and gated models |
 | `cache_dir` | `.cache` | dataset cache (`--cache-dir` overrides it) |
-| `features_dir` | none | feature store root for `learned_attack/extract_features.py` (`--features-dir` overrides it) |
+| `feature_dirs.hidden`, `.logit_lens`, `.block_change` | none | the three feature store roots: where `learned_attack/extract_features.py` writes each store's features and where `learned_attack_model` reads them |
 | `hf_home` | Hugging Face's own default (Slurm scripts: `.hf_home`) | `HF_HOME`, the model cache. An `HF_HOME` already in the environment wins |
 | `seed` | `42` | the one global seed for everything random (data splits first) |
 | `slurm.account` | required for `submit_baselines.sh` | `sbatch --account` |
@@ -153,7 +153,7 @@ Rebuild the reference tables (step 1) after re-running a baseline or adding one;
 
 To design a feature function, use `learned_attack/feature_playground.ipynb`: it loads a small model (StarCoderBase-1B by default; set `PC_NOTEBOOK_MODEL` to change it), runs the extractor's forward pass once on a few files of a partition, and lets you re-run a feature function on those cached passes, inspect its outputs (shapes, per-block means for members vs non-members, token-by-token heatmaps) and check it against `extract_fn`.
 
-Feature functions are registered in that file with `@feature("name")`; each gets the batch's forward pass and returns one dict of arrays per file. All selected functions (`--features`, default all) share one forward pass. They keep `--n-layers` blocks (default 10), picked evenly by relative depth (`ceil(i·L/N)`, ending with the last block), so every model gives the same number of columns; the blocks of a store are `select_layers(L, n_layers)` with L from `meta.json`. Four are registered:
+Feature functions are registered in that file with `@feature("name")`; each gets the batch's forward pass and returns one dict of arrays per file. All selected functions (`--features`, default all) share one forward pass. They keep `--n-layers` blocks (default 10), picked evenly by relative depth (`ceil(i·L/N)`, ending with the last block), so every model gives the same number of columns; the blocks of a store are `select_layers(L, n_layers)` with L from `meta.json`. Five are registered:
 
 | Feature | Keys (per file) | What |
 |---|---|---|
@@ -161,8 +161,9 @@ Feature functions are registered in that file with `@feature("name")`; each gets
 | `logit_lens` | `nll`, `entropy`, `logp_std`: `[n − 1, N]` | each kept block read through the final norm and LM head (the last block: the model's logits); row t predicts token t+1: loss −log p(next token), entropy, std of log p (float16) |
 | `mean_pool` | `hidden`: `[N, H]` | mean of each kept block's output over the file's tokens (float32) |
 | `weighted_pool` | `hidden`: `[N, H]` | SERSEM-weighted mean of each kept block's output (`utilities/token_weights.py`, needs tree-sitter; float32) |
+| `last_token` | `hidden`: `[N, H]` | each kept block's output at the file's last real token (for a truncated file, the cut point; float32) |
 
-The two pools are independent; each takes N·H·4 bytes per file (StarCoder2-3B, N = 10: about 5.7 GB for fit; N = 30: about 17 GB). Without tree-sitter, `weighted_pool` silently falls back to regex weights (one warning in the log), so check the install first (below).
+The pools (`mean_pool`, `weighted_pool`, `last_token`) are independent; each takes N·H·4 bytes per file (StarCoder2-3B, N = 10: about 5.7 GB for fit; N = 30: about 17 GB). Without tree-sitter, `weighted_pool` silently falls back to regex weights (one warning in the log), so check the install first (below).
 
 With StarCoder2-3B and the default 10 blocks, the store takes about 10 GB for fit and about 1 GB each for dev and validation.
 
@@ -176,20 +177,22 @@ python learned_attack/extract_features.py --model bigcode/starcoder2-3b --split 
 | `--split` | `fit dev validation` | one store per split; test is part of validation |
 | `--features` | all registered | feature functions to run |
 | `--n-layers` | `10` | blocks to keep, evenly by relative depth; `all` keeps every block |
-| `--features-dir` | `features_dir` in `config.json` | root of the feature store (required one way or the other) |
 | `--files-per-chunk` | `256` | files per saved chunk |
 | `--overwrite` | off | delete the split's store and extract it again |
 
-The store is `<features_dir>/<model>/<split>_<eval_set>/`: `meta.json` (settings, model config, runtime) and `chunk_00000.npz`, … Each chunk holds `sample_ids`, `valid` (False for files under 2 tokens) and per feature `<name>__data` (files concatenated on axis 0) plus `<name>__offsets`. Chunks are written atomically. A rerun skips stored files, a complete split loads no model, and settings that differ from `meta.json` stop the run until `--overwrite`. Read records with `utilities.feature_store.FeatureStore(path).iter_records()`.
+The store is `<root>/<model>/<split>_<eval_set>/`: `meta.json` (settings, model config, runtime) and `chunk_00000.npz`, … Each chunk holds `sample_ids`, `valid` (False for files under 2 tokens) and per feature `<name>__data` (files concatenated on axis 0) plus `<name>__offsets`. Chunks are written atomically. A rerun skips stored files, a complete split loads no model, and settings that differ from `meta.json` stop the run until `--overwrite`. Read records with `utilities.feature_store.FeatureStore(path).iter_records()`.
 
 ### Extraction on HPC (Slurm)
 
-One GPU task per split, with the same one-time setup as the baselines (below). Set `features_dir` in the cluster's `config.json` to storage with room (project or scratch space), then:
+One GPU task per split, with the same one-time setup as the baselines (below). Set `feature_dirs` in the cluster's `config.json` to storage with room (project or scratch space), then extract each store's features:
 
 ```bash
-bash slurm/submit_extract.sh
-SPLITS="dev" EXTRA_ARGS="--n-layers all" bash slurm/submit_extract.sh
+EXTRA_ARGS="--features logit_lens --n-layers all" bash slurm/submit_extract.sh
+EXTRA_ARGS="--features mean_pool weighted_pool last_token --n-layers all" bash slurm/submit_extract.sh
+SPLITS="dev" EXTRA_ARGS="--features block_change" bash slurm/submit_extract.sh
 ```
+
+The store folder always comes from `feature_dirs` in `config.json`: each submission extracts the features of one store (`hidden`, `logit_lens` or `block_change`). A store records its feature list in `meta.json`, so a feature of another kind needs its own store, an entry in `feature_dirs` and in `FEATURE_STORE` (`utilities/feature_store.py`), before it can be extracted.
 
 | Variable | Default |
 |---|---|
@@ -197,9 +200,10 @@ SPLITS="dev" EXTRA_ARGS="--n-layers all" bash slurm/submit_extract.sh
 | `SPLITS` | `fit dev validation` |
 | `BATCH_SIZE` | `2` (files per forward pass; every hidden state of a batch stays in memory) |
 | `EXTRA_ARGS` | none (any extractor option, e.g. `--n-layers all`, `--features logit_lens`, `--overwrite`) |
-| `MAX_PARALLEL` | no cap |
+| `FIT_TIME` | `12:00:00` (time limit of the fit job) |
+| `SPLIT_TIME` | `01:00:00` (time limit of every other split's job) |
 
-Each task has 24 hours. fit (46,540 files) may need more: resubmit the same command and it resumes from the stored chunks; a finished split is skipped without loading the model. Job output goes to `Output/slurm_logs/pc-extract-*.out` and the extraction log to `Output/Logs/extract_<model>_<split>_all.log`.
+Each split is its own job, so fit and the small splits get different time limits (a Slurm array has one limit for all tasks); extra sbatch options after the command, e.g. `--time=24:00:00`, apply to every job and win. A split that runs out of time resumes from the stored chunks when you resubmit the same command; a finished split is skipped without loading the model. Job output goes to `Output/slurm_logs/pc-extract-*.out` and the extraction log to `Output/Logs/extract_<model>_<split>_all.log`.
 
 ### Running on HPC (Slurm)
 
