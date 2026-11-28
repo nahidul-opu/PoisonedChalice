@@ -16,10 +16,6 @@ Features (per file, one row per token, one column per kept block):
 - logit_lens/nll, /entropy, /logp_std: [n − 1, N]: the block read through the final norm, LM head and the
   model's logit post-processing (the last block: the model's own logits); row t predicts token t+1:
   loss −log p(next), entropy, std of log p.
-- lens_dynamics/settle, /first_correct: [n − 1] int16: over all L blocks, the first block from which the top-1
-  prediction is the next token and stays so (settling depth), and the first block where it is the next token
-  (L + 1 = never). /log_rank, /kl_final (float16), /top1_target, /top1_final (uint8): [n − 1, N]: per kept block,
-  log rank of the next token, KL to the final distribution, top-1 = next token, top-1 = the final top-1.
 
 Pooled features (per file, one row per kept block; independent of each other):
 - mean_pool/hidden: [N, H] float32: mean of the raw block output over the file's tokens.
@@ -176,67 +172,6 @@ def logit_lens(fwd: "Forward", ctx) -> list:
                 values[2, s:e, j] = (p * (logp + entropy[:, None]) ** 2).sum(-1).sqrt()
         values = values.cpu().numpy().astype(np.float16)
         out.append({"nll": values[0], "entropy": values[1], "logp_std": values[2]})
-    return out
-
-
-@feature("lens_dynamics")
-@torch.inference_mode()
-def lens_dynamics(fwd: "Forward", ctx) -> list:
-    """How early in depth each next token is settled (logit lens of every block; row t predicts token t+1).
-
-    Per predicted token, over ALL L blocks (independent of --n-layers), int16 block numbers 1..L, L + 1 = never:
-    - settle: first block from which the block's top-1 equals the target and stays so through block L
-    - first_correct: first block whose top-1 equals the target
-    Per predicted token and kept block, [n − 1, N]:
-    - log_rank: log of the target's rank in the block's distribution (0 = top-1; float16)
-    - top1_target, top1_final: the block's top-1 equals the target / the model's final top-1 (uint8)
-    - kl_final: KL(p_block ‖ p_final) in nats (float16; 0 at the last block)
-    Blocks below the last are read as in logit_lens (final norm, LM head, logit post-processing); the last block
-    is the model's own logits. Divide block numbers by L (meta.json model_config) for a model-free relative depth.
-    """
-    kept, L = selected_blocks(fwd, ctx), len(fwd.blocks)
-    col = {l: j for j, l in enumerate(kept)}
-    out = []
-    for i, n in enumerate(fwd.lengths):
-        m = max(n - 1, 0)
-        targets = fwd.input_ids[i, 1:1 + m]
-        dev = targets.device
-        settle = torch.empty(m, dtype=torch.int16, device=dev)
-        first = torch.empty(m, dtype=torch.int16, device=dev)
-        log_rank = torch.empty(m, len(kept), device=dev)
-        top1_target = torch.empty(m, len(kept), dtype=torch.uint8, device=dev)
-        top1_final = torch.empty(m, len(kept), dtype=torch.uint8, device=dev)
-        kl_final = torch.empty(m, len(kept), device=dev)
-        for s in range(0, m, LENS_CHUNK):
-            e = min(s + LENS_CHUNK, m)
-            tgt = targets[s:e, None]
-            logp_final = torch.log_softmax(fwd.logits[i, s:e].float(), dim=-1)
-            top_final = logp_final.argmax(-1)
-            correct = torch.empty(e - s, L, dtype=torch.bool, device=dev)
-            for l in range(1, L + 1):
-                if l == L:
-                    logp = logp_final
-                else:
-                    logp = torch.log_softmax(lens_logits(ctx.model, fwd.blocks[l - 1][i, s:e]).float(), dim=-1)
-                top = logp.argmax(-1)
-                correct[:, l - 1] = top == tgt[:, 0]
-                if l in col:
-                    j = col[l]
-                    rank = (logp > logp.gather(-1, tgt)).sum(-1)              # tokens strictly above the target
-                    log_rank[s:e, j] = torch.log1p(rank.float())
-                    top1_target[s:e, j] = correct[:, l - 1].to(torch.uint8)
-                    top1_final[s:e, j] = (top == top_final).to(torch.uint8)
-                    kl_final[s:e, j] = (logp.exp() * (logp - logp_final)).sum(-1)
-            # settle: the trailing run of correct blocks; stable[k] = all of correct[k:]
-            stable = correct.flip(-1).to(torch.int8).cumprod(-1).flip(-1)
-            settle[s:e] = (L + 1 - stable.sum(-1)).to(torch.int16)
-            any_correct = correct.any(-1)
-            first[s:e] = torch.where(any_correct, correct.to(torch.int8).argmax(-1) + 1,
-                                     torch.full_like(any_correct, L + 1, dtype=torch.long)).to(torch.int16)
-        out.append({"settle": settle.cpu().numpy(), "first_correct": first.cpu().numpy(),
-                    "log_rank": log_rank.cpu().numpy().astype(np.float16),
-                    "top1_target": top1_target.cpu().numpy(), "top1_final": top1_final.cpu().numpy(),
-                    "kl_final": kl_final.cpu().numpy().astype(np.float16)})
     return out
 
 

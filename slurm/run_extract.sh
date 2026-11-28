@@ -1,21 +1,10 @@
 #!/bin/bash
-# Feature extraction (learned_attack/extract_features.py), one split per Slurm array task.
-# Submit with slurm/submit_extract.sh, which submits one job per split with its own time limit
-# (fit: FIT_TIME, default 12 h; other splits: SPLIT_TIME, default 1 h; the --time below is only the fallback):
+
 #
-#   bash slurm/submit_extract.sh
-#   SPLITS="dev" EXTRA_ARGS="--n-layers all" bash slurm/submit_extract.sh
+#   EXTRA_ARGS="--features logit_lens" bash slurm/submit_extract.sh
+#   SPLITS="dev" EXTRA_ARGS="--features mean_pool weighted_pool last_token --n-layers all" bash slurm/submit_extract.sh
 #
-# Task i extracts split i of SPLITS (default: fit dev validation) into the feature store
-# <features_dir>/<model>/<split>_<eval_set>/ (features_dir from config.json, or --features-dir in EXTRA_ARGS).
-# Runs are resumable: a task that hits its time limit or crashes continues from the stored chunks when
-# resubmitted, and a complete split is skipped without loading the model.
-#
-# Setup as for the baselines (see run_baselines.sh): venv, config.json with features_dir (point it at
-# project or scratch storage with room: about 10 GB for StarCoder2-3B with the default 10 blocks), and
-#   MODEL=bigcode/starcoder2-3b bash slurm/prefetch.sh   # model, dataset and the split id files
-#
-# The defaults below target Alliance Nibi (H100 80GB); see run_baselines.sh for Grex.
+
 #SBATCH --job-name=pc-extract
 #SBATCH --gpus-per-node=h100:1
 #SBATCH --cpus-per-task=8

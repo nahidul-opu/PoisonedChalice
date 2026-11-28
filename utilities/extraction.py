@@ -1,7 +1,7 @@
 """Feature extraction on the engine (utilities.runner): `run_extraction(extract_fn, ...)` and its `FeatureJob`.
 
 `extract_fn(texts, ctx) -> list` returns one record per file: a dict {name: numpy array} or None.
-Records of split S go to the feature store folder <features_dir>/<model>/<S>_<eval_set>/ (see
+Records of split S go to the feature store folder <store root>/<model>/<S>_<eval_set>/ (see
 utilities.feature_store), in chunks of --files-per-chunk files. A run resumes from the stored ids; a
 complete split loads no model; --overwrite deletes the split's store and extracts it again. The
 settings in `meta_args` (plus model, split, eval set and seed) are saved in meta.json and must match
@@ -13,7 +13,7 @@ from typing import Optional
 import pandas as pd
 
 from .config import get_seed
-from .feature_store import ChunkWriter, FeatureStore, features_dir, store_dir
+from .feature_store import FEATURE_STORE, ChunkWriter, FeatureStore, feature_dirs, store_dir
 from .runner import Job, positive_int, run
 
 logger = logging.getLogger(__name__)
@@ -32,14 +32,17 @@ class FeatureJob(Job):
         self.writer = None
 
     def add_cli_args(self, parser) -> None:
-        parser.add_argument("--features-dir", default=None,
-                            help="feature store root (default: features_dir in --config)")
         parser.add_argument("--files-per-chunk", type=positive_int, default=256, help="files per saved chunk")
         if self.add_args is not None:
             self.add_args(parser)
 
     def configure(self, args) -> None:
-        self.root = features_dir(args.features_dir, args.config)  # fails early when unset
+        # the store root: the feature_dirs entry of the one store the features belong to (fails early otherwise)
+        features = getattr(args, "features", None) or []
+        kinds = {FEATURE_STORE.get(f) for f in features}
+        if len(kinds) != 1 or None in kinds:
+            raise ValueError(f"--features {features} must all belong to one store of feature_dirs ({FEATURE_STORE})")
+        self.root = feature_dirs(args.config)[kinds.pop()]
 
     def log_stem(self, split: str, env) -> str:
         return f"extract_{env.model_name}_{split}_{env.eval_set}"

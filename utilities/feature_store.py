@@ -1,6 +1,6 @@
 """Feature store: per-file records of numpy arrays, saved in chunks, one folder per (model, split, eval set).
 
-Layout: <features_dir>/<model>/<split>_<eval_set>/
+Layout: <store root>/<model>/<split>_<eval_set>/ (the roots: `feature_dirs` in config.json, one per store)
     meta.json          settings the records were made with (checked when a run resumes)
     chunk_00000.npz    many files per chunk
 
@@ -18,7 +18,8 @@ from typing import Iterable, Iterator, Optional
 
 import numpy as np
 
-from .config import CONFIG_PATH, get_path_setting
+from .config import CONFIG_PATH, load_config
+from .utils import PROJECT_ROOT
 
 logger = logging.getLogger(__name__)
 
@@ -26,14 +27,24 @@ META_FILE = "meta.json"
 DATA, OFFSETS = "__data", "__offsets"
 
 
-def features_dir(cli_value: Optional[str] = None, config_path: Path = CONFIG_PATH) -> Path:
-    """Root of the feature store: --features-dir, else `features_dir` in config.json; error if neither is set."""
-    if cli_value:
-        return Path(cli_value).expanduser().resolve()
-    root = get_path_setting("features_dir", None, config_path)
-    if root is None:
-        raise ValueError("Set features_dir in config.json (see config.example.json) or pass --features-dir")
-    return root
+STORES = ("hidden", "logit_lens", "block_change")
+# which store each extractor feature belongs to; a new kind of feature needs an entry here and in feature_dirs
+FEATURE_STORE = {"logit_lens": "logit_lens", "block_change": "block_change", "mean_pool": "hidden",
+                 "weighted_pool": "hidden", "last_token": "hidden"}
+
+
+def feature_dirs(config_path: Path = CONFIG_PATH) -> dict:
+    """{"hidden" | "logit_lens" | "block_change": store root} from `feature_dirs` in config.json (relative paths
+    resolve against the project root)."""
+    dirs = load_config(Path(config_path)).get("feature_dirs") or {}
+    missing = [k for k in STORES if not dirs.get(k)]
+    if missing:
+        raise ValueError(f"set feature_dirs.{missing[0]} in config.json (see config.example.json); missing: {missing}")
+    out = {}
+    for kind in STORES:
+        p = Path(dirs[kind]).expanduser()
+        out[kind] = p if p.is_absolute() else PROJECT_ROOT / p
+    return out
 
 
 def store_dir(root: Path, model: str, split: str, eval_set: str) -> Path:
