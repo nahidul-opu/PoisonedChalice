@@ -17,7 +17,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from utilities.config import CONFIG_PATH, get_seed
+from utilities.config import get_seed
 from utilities.feature_store import FeatureStore, feature_dirs, store_dir
 from utilities.model import model_name
 from utilities.splits import load_partition_ids
@@ -103,14 +103,14 @@ def stored_blocks(meta):
     return (list(range(1, L + 1)) if n in (None, "all") else select_layers(L, int(n))), int(L)
 
 
-def load_for_run(cfg, model, roles=ROLES, eval_set="all", fit_limit=None, config_path=CONFIG_PATH) -> dict:
+def load_for_run(cfg, model, roles=ROLES, eval_set="all", fit_limit=None) -> dict:
     """{role: FeatureData} with exactly the pools, blocks and scalars of run config `cfg`.
 
     inputs.pools None = every pool of the hidden store; inputs.scalars None = every logit_lens scalar; inputs.blocks
     None / "all" = every block of the hidden store, an int N = select_layers(L, N), or a list of 1-based blocks.
     fit_limit: train on a random subset of fit (seed: the config's seed).
     """
-    dirs = feature_dirs(config_path)
+    dirs = feature_dirs()
     hmeta = _store(dirs["hidden"], model, STORE_SPLIT[roles[0]], eval_set).meta
     stored, L = stored_blocks(hmeta)
     pools = hmeta["features"] if cfg.inputs.pools is None else cfg.inputs.pools
@@ -124,17 +124,17 @@ def load_for_run(cfg, model, roles=ROLES, eval_set="all", fit_limit=None, config
     missing = [x for x in blocks if x not in stored]
     if missing:
         raise ValueError(f"blocks {missing} are not in the hidden store (it holds {stored})")
-    seed = get_seed(config_path)
+    seed = get_seed()
     out = {}
     for role in roles:
-        d = out[role] = _load_role(role, model, dirs, eval_set, pools, blocks, scalars, fit_limit, seed, config_path)
+        d = out[role] = _load_role(role, model, dirs, eval_set, pools, blocks, scalars, fit_limit, seed)
         log.info("%-10s %6d files (%s), no record %d, blocks %s, pools %s (%.2f GB), scalars %s", role, len(d),
                  "unlabelled" if d.y is None else f"members {d.y.mean():.1%}", (~d.valid).sum(), blocks, pools,
                  sum(a.nbytes for a in d.hid.values()) / 2 ** 30, scalars)
     return out
 
 
-def _load_role(role, model, dirs, eval_set, pools, blocks, scalars, fit_limit, seed, config_path):
+def _load_role(role, model, dirs, eval_set, pools, blocks, scalars, fit_limit, seed):
     split = STORE_SPLIT[role]
     hstore = _store(dirs["hidden"], model, split, eval_set)
     stored, _ = stored_blocks(hstore.meta)
@@ -142,7 +142,7 @@ def _load_role(role, model, dirs, eval_set, pools, blocks, scalars, fit_limit, s
 
     labels = None
     if role != "validation":
-        labels = load_partition_ids(PARTITION[role], config_path=config_path)["membership"].dropna()
+        labels = load_partition_ids(PARTITION[role])["membership"].dropna()
         if role == "fit" and fit_limit and fit_limit < len(labels):  # a random subset (the notebooks' FIT_LIMIT)
             labels = labels.iloc[np.sort(np.random.default_rng(seed).choice(len(labels), fit_limit, replace=False))]
 
