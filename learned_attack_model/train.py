@@ -259,7 +259,7 @@ def _train_seed(cfg, seed, stats, picked, train_data, tr_rows, y_tr, dev_data, d
                  tc.select_on, best, best_epoch)
     if best_state is None:
         raise RuntimeError(f"seed {seed}: no epoch gave a finite dev {tc.select_on}")
-    model.load_state_dict(best_state)
+    #model.load_state_dict(best_state)
     return model.eval()
 
 
