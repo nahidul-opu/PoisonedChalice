@@ -165,6 +165,8 @@ Feature functions are registered in that file with `@feature("name")`; each gets
 
 The pools (`mean_pool`, `weighted_pool`, `last_token`) are independent; each takes N·H·4 bytes per file (StarCoder2-3B, N = 10: about 5.7 GB for fit; N = 30: about 17 GB). Without tree-sitter, `weighted_pool` silently falls back to regex weights (one warning in the log), so check the install first (below).
 
+**Step differences (`<vector>_delta`).** Training (`learned_attack_model`) can also use the step differences of every stored vector: `mean_pool_delta`, `weighted_pool_delta` and `last_token_delta`. They are not extracted. Name one in a run config's `inputs.pools` (e.g. `"pools": ["mean_pool", "mean_pool_delta"]`) and it is computed from the hidden store on first use: step t = h(block t) − h(block t−1) over the run's selected blocks, step 0 = 0, NaN rows for files without a record, in the store's dtype (float32). Each one is cached per split, vector and block selection as `<hidden root>/<model>/derived/<split>_all_<vector>_delta_b<blocks>.npy` (+ `_ids.npz`, written last), so later runs only read it. The cache is rebuilt when the store's files change, and parallel jobs share one build through a file lock. A cache is the same size as the vector it comes from (fit at N = 10: about 5.7 GB on disk and in RAM). `"pools": null` loads only the stored vectors, never the deltas.
+
 With StarCoder2-3B and the default 10 blocks, the store takes about 10 GB for fit and about 1 GB each for dev and validation.
 
 ```bash

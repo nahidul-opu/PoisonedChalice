@@ -9,6 +9,8 @@
       "notes":  "free text"
     }
 
+inputs.pools names vectors of the hidden store (mean_pool, weighted_pool, last_token) or their step differences
+over the run's blocks (mean_pool_delta, weighted_pool_delta, last_token_delta; built and cached by data.py).
 Left-out keys take their defaults (TRAIN_DEFAULTS, INPUT_DEFAULTS, the arch's model defaults);
 """
 from __future__ import annotations
