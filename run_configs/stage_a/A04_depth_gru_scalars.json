@@ -1,0 +1,45 @@
+{
+  "name": "A04_depth_gru_scalars",
+  "arch": "depth_gru",
+  "model": {
+    "hidden": 128,
+    "num_layers": 5,
+    "in_dropout": 0.2
+  },
+  "inputs": {
+    "pools": [],
+    "scalars": [
+      "loss_mean",
+      "loss_mink",
+      "loss_std",
+      "entropy_mean",
+      "minkpp",
+      "norm_mean",
+      "step_mean",
+      "cos_mean"
+    ],
+    "blocks": [
+      13,
+      14,
+      15,
+      16,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23
+    ]
+  },
+  "train": {
+    "lr": 0.0001,
+    "weight_decay": 0.0001,
+    "batch_size": 64,
+    "epochs": 100,
+    "patience": 10,
+    "seeds": [
+      0
+    ]
+  },
+  "notes": "Stage A feature screen: scalars alone (logit_lens + block_change) Blocks = top-10 probe blocks by rank, depth order."
+}
