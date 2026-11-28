@@ -14,7 +14,7 @@ CELLS = {"gru": nn.GRU, "lstm": nn.LSTM, "rnn": nn.RNN}
 
 def moments(array, rows, axes, batch=1024):
     # NaN-aware mean and population std of array[rows] over `axes` (0 = files; (0, 1) = files and steps), accumulated
-    # in float64 batches so float16 memmaps are never loaded whole. Entries without any value get mean 0, std 1.
+    # in float64 batches, so no float64 copy of the whole array is ever made. Entries without any value get mean 0, std 1.
     s = s2 = n = 0
     for i in range(0, len(rows), batch):
         a = np.asarray(array[rows[i:i + batch]], dtype=np.float64)
@@ -72,7 +72,7 @@ class InputStats:
     def fit(cls, hid=(), x=None, rows=None, batch=1024):
         """Statistics of the training rows.
 
-        hid: list of P pool arrays [files, N, H] (float16 memmaps are fine; [] = no hidden vectors); x: [files, N, F]
+        hid: list of P pool arrays [files, N, H] in the store's dtype ([] = no hidden vectors); x: [files, N, F]
         or None; rows: index or bool mask of the training rows (default: all). NaN and
         inf values are ignored (files without a record are NaN rows).
         """
