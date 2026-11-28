@@ -8,9 +8,8 @@
 
 #SBATCH --job-name=pc-train
 #SBATCH --gpus-per-node=h100:1
-#SBATCH --cpus-per-task=8
-#SBATCH --mem=64G
-#SBATCH --time=12:00:00
+#SBATCH --cpus-per-task=2
+#SBATCH --time=1:00:00
 #SBATCH --output=Output/slurm_logs/%x-%A_%a.out
 
 set -uo pipefail
