@@ -1,0 +1,45 @@
+{
+  "name": "B_probe_mlp_weighted+last",
+  "arch": "probe_mlp",
+  "model": {
+    "latent_dim": 16,
+    "probe_hidden": 64,
+    "hidden": [
+      128,
+      64,
+      32
+    ]
+  },
+  "inputs": {
+    "pools": [
+      "weighted_pool",
+      "last_token"
+    ],
+    "scalars": [],
+    "blocks": [
+      13,
+      14,
+      15,
+      16,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23
+    ]
+  },
+  "train": {
+    "lr": 0.0003,
+    "weight_decay": 0.01,
+    "batch_size": 256,
+    "epochs": 60,
+    "patience": 8,
+    "seeds": [
+      0
+    ],
+    "warmup_epochs": 1,
+    "clip_norm": 1.0
+  },
+  "notes": "Stage B: features of A07 with probe_mlp; depth_gru numbers are A07 itself."
+}
