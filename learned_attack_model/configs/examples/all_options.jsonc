@@ -1,0 +1,47 @@
+// Reference only: every option, with its default.
+// and submit_train.sh (*.json) skips it. Copy the keys you need into a .json run config.
+{
+  "name": "all_options",               // run folder name (letters, digits, . _ = + -)
+  "arch": "probe_gru",                 // depth_gru | probe_gru | probe_mlp | flat_mlp
+
+  "model": {
+    "probe_input": "block",            // probe_gru, probe_mlp | block (one probe per block, its pools side by side) | pool (one per (block, pool))
+    "latent_dim": 16,                  // probe_gru, probe_mlp | output size of each probe
+    "probe_hidden": null,              // probe_gru, probe_mlp | null = linear probe; int or list of widths = MLP probe, e.g. 64 or [64, 32]
+    "share_probes": false,             // probe_gru, probe_mlp | one probe shared by all blocks
+    "probe_dropout": 0.2,              // probe_gru, probe_mlp | dropout inside / after the probes
+    "hidden": 128,                     // depth_gru, probe_gru: GRU width (int) | probe_mlp: [128, 32], flat_mlp: [256, 64] (list of MLP widths)
+    "num_layers": 5,                   // depth_gru, probe_gru | stacked RNN layers
+    "cell": "gru",                     // depth_gru, probe_gru | gru | lstm | rnn
+    "bidirectional": false,            // depth_gru, probe_gru
+    "pooling": "attn",                 // depth_gru, probe_gru | attn (attention over the steps) | last (final state)
+    "dropout": 0.1,                    // all | depth_gru, probe_gru: 0.1 (between RNN layers); probe_mlp, flat_mlp: 0.2 (MLP)
+    "in_dropout": 0.2,                 // all | dropout on the standardised hidden vectors
+    "standardize": true                // all | standardise inputs with fit statistics
+  },
+
+  "inputs": {
+    "pools": ["mean_pool", "weighted_pool"],  // stored: mean_pool | weighted_pool | last_token; null = every stored vector (no deltas)
+                                              // step differences, computed on first use and cached in <hidden root>/<model>/derived/:
+                                              //   mean_pool_delta | weighted_pool_delta | last_token_delta
+                                              //   step t = h(block t) - h(block t-1) over "blocks", step 0 = 0; e.g. ["mean_pool", "mean_pool_delta"]
+    "scalars": ["loss_mean", "entropy_mean"], // logit_lens: loss_mean, loss_mink, loss_std, entropy_mean, minkpp; block_change: norm_mean, step_mean, cos_mean; [] = none; null = all logit_lens scalars
+    "blocks": 10                              // int N (evenly by depth) | list of 1-based blocks, e.g. [10, 20, 30] | "all" | null (= all)
+  },
+
+  "train": {
+    "lr": 1e-4,                        // AdamW learning rate
+    "weight_decay": 1e-4,              // AdamW weight decay (weight matrices only, not biases)
+    "batch_size": 64,
+    "epochs": 100,                     // max epochs per seed
+    "patience": 10,                    // early stop after this many epochs without a better dev metric
+    "seeds": [0],                      // one model per seed; score = mean logit over seeds
+    "warmup_epochs": 0,                // linear lr warmup
+    "clip_norm": null,                 // gradient-norm clipping; null = off
+    "select_on": "auc",                // dev metric for early stopping / best epoch: auc | tpr (TPR@1%FPR) | pauc
+    "select_max_fpr": 0.05,            // pauc only: partial AUC up to this FPR
+    "eval_batch_size": 1024            // batch size for scoring
+  },
+
+  "notes": ""                          // free text
+}
