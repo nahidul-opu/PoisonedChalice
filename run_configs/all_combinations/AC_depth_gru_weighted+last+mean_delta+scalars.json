@@ -1,0 +1,53 @@
+{
+  "name": "AC_depth_gru_weighted+last+mean_delta+scalars",
+  "arch": "depth_gru",
+  "model": {
+    "hidden": 128,
+    "num_layers": 2,
+    "dropout": 0.2,
+    "in_dropout": 0.3
+  },
+  "inputs": {
+    "pools": [
+      "weighted_pool",
+      "last_token",
+      "mean_pool_delta"
+    ],
+    "scalars": [
+      "loss_mean",
+      "loss_mink",
+      "loss_std",
+      "entropy_mean",
+      "minkpp",
+      "norm_mean",
+      "step_mean",
+      "cos_mean"
+    ],
+    "blocks": [
+      13,
+      14,
+      15,
+      16,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23
+    ]
+  },
+  "train": {
+    "lr": 0.0001,
+    "weight_decay": 0.01,
+    "batch_size": 256,
+    "epochs": 60,
+    "patience": 8,
+    "seeds": [
+      0
+    ],
+    "warmup_epochs": 1,
+    "clip_norm": 1.0,
+    "select_on": "tpr"
+  },
+  "notes": "All combinations: every feature set (6 hidden vectors, with/without the 8 scalars) with one starting configuration per arch (MLP settings from stages B/C and the MLP playground; the GRUs use 2 layers instead of 5, untested); best epoch by dev TPR@1%FPR."
+}
