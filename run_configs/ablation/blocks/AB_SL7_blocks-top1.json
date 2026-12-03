@@ -1,0 +1,41 @@
+{
+  "name": "AB_SL7_blocks-top1",
+  "arch": "probe_gru",
+  "model": {
+    "latent_dim": 16,
+    "probe_hidden": 64,
+    "probe_dropout": 0.2,
+    "hidden": 128,
+    "num_layers": 2,
+    "dropout": 0.2,
+    "in_dropout": 0.2
+  },
+  "inputs": {
+    "pools": [
+      "weighted_pool",
+      "mean_pool_delta",
+      "weighted_pool_delta",
+      "last_token_delta"
+    ],
+    "scalars": [],
+    "blocks": [
+      14
+    ]
+  },
+  "train": {
+    "lr": 0.0003,
+    "weight_decay": 0.01,
+    "batch_size": 256,
+    "epochs": 60,
+    "patience": 8,
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "warmup_epochs": 1,
+    "clip_norm": 1.0,
+    "select_on": "tpr"
+  },
+  "notes": "Ablation of SL7_probe_gru_weighted+mean_delta+weighted_delta+last_delta (2026-12-03): top-ranked 1 blocks [14]; everything else as in the shortlist config."
+}

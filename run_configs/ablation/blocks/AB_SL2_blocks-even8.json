@@ -1,0 +1,48 @@
+{
+  "name": "AB_SL2_blocks-even8",
+  "arch": "flat_mlp",
+  "model": {
+    "hidden": [
+      128,
+      64,
+      32
+    ],
+    "dropout": 0.2,
+    "in_dropout": 0.3
+  },
+  "inputs": {
+    "pools": [
+      "mean_pool",
+      "mean_pool_delta",
+      "weighted_pool_delta",
+      "last_token_delta"
+    ],
+    "scalars": [
+      "loss_mean",
+      "loss_mink",
+      "loss_std",
+      "entropy_mean",
+      "minkpp",
+      "norm_mean",
+      "step_mean",
+      "cos_mean"
+    ],
+    "blocks": 8
+  },
+  "train": {
+    "lr": 0.0001,
+    "weight_decay": 0.01,
+    "batch_size": 256,
+    "epochs": 60,
+    "patience": 8,
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "warmup_epochs": 1,
+    "clip_norm": 1.0,
+    "select_on": "tpr"
+  },
+  "notes": "Ablation of SL2_flat_mlp_mean+mean_delta+weighted_delta+last_delta+scalars (2026-12-03): 8 blocks evenly spread by relative depth (ceil(i*L/8)); everything else as in the shortlist config."
+}
