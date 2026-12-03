@@ -36,7 +36,13 @@ TRAIN_DEFAULTS = dict(
     select_on="auc",       # dev metric for early stopping and the best epoch: auc | tpr (TPR@1%FPR) | pauc
     select_max_fpr=0.05,   # pauc: partial AUC up to this FPR
     eval_batch_size=1024,  # batch size for scoring
+    loss="bce",            # training loss: bce | pauc | bce+pauc (pauc = LibAUC's pAUC_DRO_Loss on sigmoid(logit))
+    pauc_lambda=1.0,       # pauc: KL temperature (LibAUC Lambda); small = only the top non-members, large = full AUC
+    pauc_gamma=0.9,        # pauc: moving-average rate of the per-member estimate (LibAUC gamma)
+    pauc_margin=1.0,       # pauc: squared-hinge margin on sigmoid scores
+    pauc_weight=1.0,       # bce+pauc: loss = BCE + pauc_weight * pAUC
 )
+LOSSES = ("bce", "pauc", "bce+pauc")
 INPUT_DEFAULTS = dict(pools=None, scalars=None, blocks=None)
 
 
@@ -84,6 +90,17 @@ class TrainConfig:
     select_on: str = TRAIN_DEFAULTS["select_on"]
     select_max_fpr: float = TRAIN_DEFAULTS["select_max_fpr"]
     eval_batch_size: int = TRAIN_DEFAULTS["eval_batch_size"]
+    loss: str = TRAIN_DEFAULTS["loss"]
+    pauc_lambda: float = TRAIN_DEFAULTS["pauc_lambda"]
+    pauc_gamma: float = TRAIN_DEFAULTS["pauc_gamma"]
+    pauc_margin: float = TRAIN_DEFAULTS["pauc_margin"]
+    pauc_weight: float = TRAIN_DEFAULTS["pauc_weight"]
+
+    def __post_init__(self):
+        if self.loss not in LOSSES:
+            raise ValueError(f"train.loss must be one of {LOSSES}, got {self.loss!r}")
+        if self.pauc_lambda <= 0 or not 0 < self.pauc_gamma <= 1 or self.pauc_weight < 0:
+            raise ValueError("train.pauc_lambda must be > 0, pauc_gamma in (0, 1] and pauc_weight >= 0")
 
 
 @dataclass

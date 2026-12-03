@@ -189,6 +189,26 @@ def train(cfg: RunConfig, train_data: FeatureData, dev_data: FeatureData, out_di
     return Run(cfg, run_dir, picked, models, meta, "best", histories)
 
 
+def make_loss(tc, n_train, device):
+    if tc.loss == "bce":
+        return lambda logit, target, index: F.binary_cross_entropy_with_logits(logit, target)
+    from libauc.losses import pAUC_DRO_Loss 
+
+    pauc = pAUC_DRO_Loss(data_len=n_train, gamma=tc.pauc_gamma, margin=tc.pauc_margin, Lambda=tc.pauc_lambda,
+                         device=device)
+
+    def loss(logit, target, index):
+        bce = F.binary_cross_entropy_with_logits(logit, target) if tc.loss == "bce+pauc" else None
+        pos = target == 1
+        if pos.all() or not pos.any():
+            p = logit.sum() * 0.0
+        else:
+            p = pauc(torch.sigmoid(logit).view(-1, 1), target.view(-1, 1), index)
+        return p if bce is None else bce + tc.pauc_weight * p
+
+    return loss
+
+
 def _train_seed(cfg, seed, stats, picked, train_data, tr_rows, y_tr, dev_data, dev_rows, y_dev, device, run_dir, meta):
     # One seed: train with early stopping; save best (on every improvement) and last (when it stops, however it
     # stops); append the seed's summary to meta["seeds"]; return the model with the best epoch's weights.
@@ -205,6 +225,7 @@ def _train_seed(cfg, seed, stats, picked, train_data, tr_rows, y_tr, dev_data, d
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1.0, (s + 1) / warmup) if warmup else 1.0)
     gen = torch.Generator().manual_seed(seed)
     target_all = torch.from_numpy(y_tr.astype(np.float32))
+    loss_fn = make_loss(tc, n, device)
     best, best_state, best_epoch, bad, history = -math.inf, None, None, 0, []
     stop_reason, t0 = "max_epochs", time.time()
     try:
@@ -217,7 +238,7 @@ def _train_seed(cfg, seed, stats, picked, train_data, tr_rows, y_tr, dev_data, d
                 h, x = train_data.batch(tr_rows[idx])
                 h, x = torch.from_numpy(h).to(device), None if x is None else torch.from_numpy(x).float().to(device)
                 logit = model(h, x)
-                loss = F.binary_cross_entropy_with_logits(logit.float(), target_all[idx].to(device))
+                loss = loss_fn(logit.float(), target_all[idx].to(device), torch.from_numpy(idx).to(device))
                 opt.zero_grad(set_to_none=True)
                 loss.backward()
                 if tc.clip_norm:
@@ -229,8 +250,8 @@ def _train_seed(cfg, seed, stats, picked, train_data, tr_rows, y_tr, dev_data, d
             row = {"epoch": epoch, "train_loss": total / n, **dev_metrics(tc, y_dev, s),
                    "lr": float(opt.param_groups[0]["lr"]), "seconds": time.time() - t_epoch}
             history.append(row)
-            log.info("  seed %d epoch %3d  train BCE %.4f  dev AUC %.4f  dev TPR@1%% %.3f  dev %s %.4f  (%.0fs)", seed,
-                     epoch, row["train_loss"], row["dev_auc"], row["dev_tpr"], tc.select_on, row["dev_select"],
+            log.info("  seed %d epoch %3d  train %s %.4f  dev AUC %.4f  dev TPR@1%% %.3f  dev %s %.4f  (%.0fs)", seed,
+                     epoch, tc.loss, row["train_loss"], row["dev_auc"], row["dev_tpr"], tc.select_on, row["dev_select"],
                      row["seconds"])
             if row["dev_select"] > best:  # NaN never improves
                 state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
