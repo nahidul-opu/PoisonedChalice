@@ -14,8 +14,10 @@ and the validation and dev scores in the submission format to submission/submiss
 {validation,dev}_all.csv, so `python evaluate.py --model M --attacks <name>` adds S_nov and S_final.
 
 A run whose metrics.json exists is skipped (unless --overwrite), whatever settings it was made with: give a changed
-config a new name. A run folder without metrics.json (stopped, killed) is trained again from the start, and its old
-submission files are removed first. Test labels are read only for the metrics here, never by training or scoring.
+config a new name. A run folder without metrics.json (stopped, or killed by a Slurm time limit) is resumed when its
+config.json matches the run config: finished seeds are kept and the cut-off seed continues after its last completed
+epoch (train.py, seed<k>_resume.pt), so resubmitting the same job finishes it. A folder of a different config, or
+--overwrite, is trained again from the start. Old submission files are removed first either way. Test labels are read only for the metrics here, never by training or scoring.
 Settings (the store roots in feature_dirs, seed, cache_dir with the partitions) come from the project's
 config.json; the log goes to Output/Logs/.
 """
@@ -37,7 +39,7 @@ from utilities.utils import OUTPUT_DIR, SUBMISSION_DIR, submission_path
 
 from .config import load_config
 from .data import ROLES, load_for_run, model_name
-from .train import train, write_json
+from .train import resumable, train, write_json
 
 log = logging.getLogger(__name__)
 SCORED = ("dev", "test", "validation")
@@ -89,8 +91,15 @@ def run_one(cfg_path, args):
         return 0
 
     unfinished = run_dir.exists() and any(run_dir.iterdir())
+    resume = False
     if unfinished and not args.overwrite:
-        log.info("%s holds an unfinished run (no metrics.json): training it again from the start", run_dir)
+        why = resumable(run_dir, cfg)
+        resume = why is None
+        if resume:
+            log.info("%s holds an unfinished run (no metrics.json): resuming it", run_dir)
+        else:
+            log.info("%s holds an unfinished run that cannot be resumed (%s): training it again from the start",
+                     run_dir, why)
 
     t0 = time.time()
     data = load_for_run(cfg, args.model, ROLES, eval_set=EVAL_SET, fit_limit=args.fit_limit)
@@ -100,7 +109,7 @@ def run_one(cfg_path, args):
         path.unlink(missing_ok=True)
 
     t0 = time.time()
-    run = train(cfg, data["fit"], data["dev"], out_dir, overwrite=unfinished or args.overwrite)
+    run = train(cfg, data["fit"], data["dev"], out_dir, overwrite=unfinished or args.overwrite, resume=resume)
     train_seconds = time.time() - t0
 
     scores, attack_ms = {}, None

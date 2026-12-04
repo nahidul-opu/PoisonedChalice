@@ -13,9 +13,17 @@ Files in <out_dir>/<cfg.name>/:
     seed<k>_best.pt   the epoch with the best dev metric (train.select_on), rewritten whenever dev improves
     seed<k>_last.pt   the model when training stopped: early stop, epoch limit, Ctrl-C or an error (not when the
                       process is killed, e.g. by a Slurm time limit)
+    seed<k>_resume.pt the full training state after the last completed epoch (model, optimiser, scheduler, RNGs,
+                      pAUC state, early-stopping counters, history); rewritten after every epoch, deleted once the
+                      seed is recorded as finished in run.json
     run.json          the inputs, input sizes and, per seed, the best and last epoch, the stop
-                      reason and the per-epoch history; written when training ends, status "complete", or "stopped"
-                      after Ctrl-C or an error
+                      reason and the per-epoch history; status "running" (rewritten after every finished seed),
+                      "complete", or "stopped" after Ctrl-C or an error
+
+Resume (train(..., resume=True)): a run folder whose config.json, inputs and training rows match picks up where it
+stopped: finished seeds (in run.json, with seed<k>_best.pt) are loaded, not trained again; the seed that was cut
+off continues from its seed<k>_resume.pt at the next epoch (same batches, dropout and learning rate as an
+uninterrupted run); later seeds start fresh. A killed job loses at most the epoch it was in.
 """
 from __future__ import annotations
 
@@ -125,16 +133,44 @@ class Run:
         return scores
 
 
-def train(cfg: RunConfig, train_data: FeatureData, dev_data: FeatureData, out_dir, overwrite=False) -> Run:
+def _config_key(cfg):
+    d = cfg.to_dict()
+    d.pop("notes", None)
+    return d
+
+
+def resumable(run_dir, cfg: RunConfig) -> str | None:
+    """None if `run_dir` holds an unfinished run of `cfg` that train(..., resume=True) can continue, else why not."""
+    run_dir = Path(run_dir)
+    if not (run_dir / "config.json").exists():
+        return "no config.json"
+    try:
+        old = load_config(run_dir / "config.json")
+    except (OSError, ValueError) as err:
+        return f"unreadable config.json ({err})"
+    if _config_key(old) != _config_key(cfg):
+        return "its config.json differs from the run config"
+    return None
+
+
+def train(cfg: RunConfig, train_data: FeatureData, dev_data: FeatureData, out_dir, overwrite=False,
+          resume=False) -> Run:
     """Train `cfg` on train_data (its valid rows) with early stopping on dev_data; save to <out_dir>/<cfg.name>/.
 
-    An existing run folder raises FileExistsError unless overwrite=True, which deletes it, but only after every
-    check has passed.
+    An existing run folder raises FileExistsError unless resume=True (continue it; see the module docstring; it
+    raises ValueError if the folder holds a different run) or overwrite=True (delete it, but only after every check
+    has passed). resume wins over overwrite.
     """
     tc = cfg.train
     run_dir = Path(out_dir) / cfg.name
-    if run_dir.exists() and any(run_dir.iterdir()) and not overwrite:
+    existing = run_dir.exists() and any(run_dir.iterdir())
+    if existing and resume:
+        why = resumable(run_dir, cfg)
+        if why:
+            raise ValueError(f"{run_dir} cannot be resumed: {why}")
+    elif existing and not overwrite:
         raise FileExistsError(f"{run_dir} already holds a run; pass overwrite=True to replace it")
+    resume = resume and existing
 
     for role, d in (("train", train_data), ("dev", dev_data)):
         if d.y is None:
@@ -161,21 +197,34 @@ def train(cfg: RunConfig, train_data: FeatureData, dev_data: FeatureData, out_di
     stats = InputStats.fit(list(train_data.hid.values()), train_data.x, tr_rows)
     build_model(cfg.arch, stats, **cfg.model)  # raises now if the arch cannot use these inputs
 
-    if run_dir.exists() and overwrite:
-        shutil.rmtree(run_dir)
-    run_dir.mkdir(parents=True, exist_ok=True)
-
-    save_config(cfg, run_dir / "config.json")
     meta = {"name": cfg.name, "arch": cfg.arch, "status": "running", "inputs": picked, "shapes": stats.shapes, "n_weights": None, "n_train": len(tr_rows),
             "n_dev": len(dev_rows), "device": device, "seeds": []}
+    done = {}  # seed -> its summary in an earlier run.json (finished seeds only)
+    if resume:
+        done = _finished_seeds(run_dir, meta, tc.seeds)
+    elif run_dir.exists() and overwrite:
+        shutil.rmtree(run_dir)
+    run_dir.mkdir(parents=True, exist_ok=True)
+    if not resume:
+        save_config(cfg, run_dir / "config.json")
     log.info("%s: %s on %s; %d training files, %d dev files; inputs %s", cfg.name, cfg.arch, device,
              len(tr_rows), len(dev_rows), picked)
 
     models, histories = [], []
     try:
         for seed in tc.seeds:
-            model = _train_seed(cfg, seed, stats, picked, train_data, tr_rows, y_tr, dev_data, dev_rows, y_dev,
-                                device, run_dir, meta)
+            if seed in done:
+                ckpt = torch.load(run_dir / f"seed{seed}_best.pt", map_location="cpu", weights_only=True)
+                model = rebuild_model(ckpt["config"], ckpt["shapes"], ckpt["state_dict"]).to(device).eval()
+                meta["seeds"].append(done[seed])
+                meta["n_weights"] = model.n_weights()
+                log.info("  seed %d: finished in an earlier job (%s, best epoch %s): loaded", seed,
+                         done[seed]["stop_reason"], done[seed]["best_epoch"])
+            else:
+                model = _train_seed(cfg, seed, stats, picked, train_data, tr_rows, y_tr, dev_data, dev_rows, y_dev,
+                                    device, run_dir, meta)
+                write_json(meta, run_dir / "run.json")  # the seed is recorded: its resume state is no longer needed
+                (run_dir / f"seed{seed}_resume.pt").unlink(missing_ok=True)
             models.append(model)
             histories.append(pd.DataFrame(meta["seeds"][-1]["history"]))
     except BaseException:
@@ -189,9 +238,42 @@ def train(cfg: RunConfig, train_data: FeatureData, dev_data: FeatureData, out_di
     return Run(cfg, run_dir, picked, models, meta, "best", histories)
 
 
+FINISHED = ("early_stop", "max_epochs")
+
+
+def _finished_seeds(run_dir, meta, seeds):
+    # {seed: summary} of the seeds an earlier job of this run finished (run.json + best checkpoint); checks that the
+    # inputs and the training rows are the ones the run was started with.
+    path = run_dir / "run.json"
+    if not path.exists():
+        return {}
+    old = json.loads(path.read_text())
+    for key in ("inputs", "n_train", "n_dev"):
+        if old.get(key) != meta[key]:
+            raise ValueError(f"{run_dir} cannot be resumed: {key} was {old.get(key)}, now {meta[key]} (same "
+                             "--fit-limit and feature stores needed; --overwrite starts again)")
+    return {s["seed"]: s for s in old.get("seeds", []) if s["seed"] in seeds and s["stop_reason"] in FINISHED
+            and (run_dir / f"seed{s['seed']}_best.pt").exists()}
+
+
+def _rng_state():
+    state = {"torch": torch.get_rng_state()}
+    if torch.cuda.is_available():
+        state["cuda"] = torch.cuda.get_rng_state_all()
+    return state
+
+
+def _set_rng_state(state):
+    torch.set_rng_state(state["torch"])
+    if "cuda" in state and torch.cuda.is_available():
+        torch.cuda.set_rng_state_all(state["cuda"])
+
+
 def make_loss(tc, n_train, device):
     if tc.loss == "bce":
-        return lambda logit, target, index: F.binary_cross_entropy_with_logits(logit, target)
+        loss = lambda logit, target, index: F.binary_cross_entropy_with_logits(logit, target)  # noqa: E731
+        loss.state = None
+        return loss
     from libauc.losses import pAUC_DRO_Loss 
 
     pauc = pAUC_DRO_Loss(data_len=n_train, gamma=tc.pauc_gamma, margin=tc.pauc_margin, Lambda=tc.pauc_lambda,
@@ -206,6 +288,7 @@ def make_loss(tc, n_train, device):
             p = pauc(torch.sigmoid(logit).view(-1, 1), target.view(-1, 1), index)
         return p if bce is None else bce + tc.pauc_weight * p
 
+    loss.state = pauc  # its moving averages (u_pos) are saved in the resume state
     return loss
 
 
@@ -227,9 +310,29 @@ def _train_seed(cfg, seed, stats, picked, train_data, tr_rows, y_tr, dev_data, d
     target_all = torch.from_numpy(y_tr.astype(np.float32))
     loss_fn = make_loss(tc, n, device)
     best, best_state, best_epoch, bad, history = -math.inf, None, None, 0, []
-    stop_reason, t0 = "max_epochs", time.time()
+    stop_reason, t0, start, elapsed = "max_epochs", time.time(), 0, 0.0
+    resume_path = run_dir / f"seed{seed}_resume.pt"
+    if resume_path.exists():
+        r = torch.load(resume_path, map_location="cpu", weights_only=False)
+        model.load_state_dict(r["model"])
+        opt.load_state_dict(r["optimizer"])
+        sched.load_state_dict(r["scheduler"])
+        gen.set_state(r["generator"])
+        _set_rng_state(r["rng"])
+        if r["pauc_u_pos"] is not None:
+            loss_fn.state.u_pos = r["pauc_u_pos"].to(loss_fn.state.u_pos.device)
+        best, best_epoch, bad, history, elapsed = r["best"], r["best_epoch"], r["bad"], r["history"], r["seconds"]
+        start = r["epoch"] + 1
+        if best_epoch is not None:
+            best_state = torch.load(run_dir / f"seed{seed}_best.pt", map_location="cpu",
+                                    weights_only=True)["state_dict"]
+        if r["stop_reason"] is not None:  # the seed had finished; only its record was missing
+            stop_reason, start = r["stop_reason"], tc.epochs
+        log.info("  seed %d: resuming after epoch %d (best dev %s %.4f at epoch %s)", seed, r["epoch"],
+                 tc.select_on, best, best_epoch)
+    t0 -= elapsed
     try:
-        for epoch in range(tc.epochs):
+        for epoch in range(start, tc.epochs):
             model.train()
             t_epoch, total = time.time(), 0.0
             perm = torch.randperm(n, generator=gen).numpy()
@@ -260,9 +363,17 @@ def _train_seed(cfg, seed, stats, picked, train_data, tr_rows, y_tr, dev_data, d
                 best, best_epoch, best_state, bad = row["dev_select"], epoch, state, 0  # only once the file is saved
             else:
                 bad += 1
-                if bad >= tc.patience:
-                    stop_reason = "early_stop"
-                    break
+            stopping = bad >= tc.patience
+            atomic_save({"epoch": epoch, "model": model.state_dict(), "optimizer": opt.state_dict(),
+                         "scheduler": sched.state_dict(), "generator": gen.get_state(), "rng": _rng_state(),
+                         "pauc_u_pos": None if loss_fn.state is None else loss_fn.state.u_pos.detach().cpu(),
+                         "best": best, "best_epoch": best_epoch, "bad": bad, "history": history,
+                         "seconds": time.time() - t0,
+                         "stop_reason": "early_stop" if stopping else
+                         ("max_epochs" if epoch == tc.epochs - 1 else None)}, resume_path)
+            if stopping:
+                stop_reason = "early_stop"
+                break
     except BaseException as err:
         stop_reason = "interrupted" if isinstance(err, KeyboardInterrupt) else f"error: {type(err).__name__}: {err}"
         raise
