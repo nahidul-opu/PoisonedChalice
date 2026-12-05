@@ -1,0 +1,50 @@
+{
+  "name": "AB_SL1_model-h128-64-32-16",
+  "arch": "flat_mlp",
+  "model": {
+    "hidden": [
+      128,
+      64,
+      32,
+      16
+    ],
+    "dropout": 0.2,
+    "in_dropout": 0.3
+  },
+  "inputs": {
+    "pools": [
+      "mean_pool_delta",
+      "weighted_pool_delta",
+      "last_token_delta"
+    ],
+    "scalars": [],
+    "blocks": [
+      13,
+      14,
+      15,
+      16,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23
+    ]
+  },
+  "train": {
+    "lr": 0.0001,
+    "weight_decay": 0.01,
+    "batch_size": 256,
+    "epochs": 60,
+    "patience": 8,
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "warmup_epochs": 1,
+    "clip_norm": 1.0,
+    "select_on": "tpr"
+  },
+  "notes": "Ablation of SL1_flat_mlp_mean_delta+weighted_delta+last_delta (2026-12-04), depth sweep (first width 128, one halving layer added per step): flat_mlp hidden widths [128, 64, 32, 16] instead of [128, 64, 32]; everything else as in the shortlist config."
+}
