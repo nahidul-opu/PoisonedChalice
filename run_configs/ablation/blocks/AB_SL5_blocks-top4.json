@@ -1,0 +1,47 @@
+{
+  "name": "AB_SL5_blocks-top4",
+  "arch": "probe_mlp",
+  "model": {
+    "latent_dim": 16,
+    "probe_hidden": 64,
+    "probe_dropout": 0.2,
+    "hidden": [
+      128,
+      64,
+      32
+    ],
+    "dropout": 0.2,
+    "in_dropout": 0.2
+  },
+  "inputs": {
+    "pools": [
+      "mean_pool",
+      "weighted_pool",
+      "mean_pool_delta",
+      "last_token_delta"
+    ],
+    "scalars": [],
+    "blocks": [
+      14,
+      15,
+      20,
+      22
+    ]
+  },
+  "train": {
+    "lr": 0.0003,
+    "weight_decay": 0.01,
+    "batch_size": 256,
+    "epochs": 60,
+    "patience": 8,
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "warmup_epochs": 1,
+    "clip_norm": 1.0,
+    "select_on": "tpr"
+  },
+  "notes": "Ablation of SL5_probe_mlp_mean+weighted+mean_delta+last_delta (2026-12-04): top-ranked 4 blocks [14, 15, 20, 22] (mean_pool probe dev-AUC ranking); everything else as in the shortlist config."
+}
