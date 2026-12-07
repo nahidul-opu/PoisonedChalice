@@ -1,0 +1,3475 @@
+sample_id,language,score,content,threshold
+go-fb046a8a10ef2b2fb6ba406be1cfcc82a25463fe189363f3ddef175b2ef4f1e8,Go,10.604925,"// +build windows
+
+package wevtapi
+
+import ""syscall""
+
+var (
+	wevtapi                              = syscall.NewLazyDLL(""wevtapi.dll"")
+	evtArchiveExportedLog                = wevtapi.NewProc(""EvtArchiveExportedLog"")
+	evtCancel                            = wevtapi.NewProc(""EvtCancel"")
+	evtClearLog                          = wevtapi.NewProc(""EvtClearLog"")
+	evtClose                             = wevtapi.NewProc(""EvtClose"")
+	evtCreateBookmark                    = wevtapi.NewProc(""EvtCreateBookmark"")
+	evtCreateRenderContext               = wevtapi.NewProc(""EvtCreateRenderContext"")
+	evtExportLog                         = wevtapi.NewProc(""EvtExportLog"")
+	evtFormatMessage                     = wevtapi.NewProc(""EvtFormatMessage"")
+	evtGetChannelConfigProperty          = wevtapi.NewProc(""EvtGetChannelConfigProperty"")
+	evtGetEventInfo                      = wevtapi.NewProc(""EvtGetEventInfo"")
+	evtGetEventMetadataProperty          = wevtapi.NewProc(""EvtGetEventMetadataProperty"")
+	evtGetExtendedStatus                 = wevtapi.NewProc(""EvtGetExtendedStatus"")
+	evtGetLogInfo                        = wevtapi.NewProc(""EvtGetLogInfo"")
+	evtGetObjectArrayProperty            = wevtapi.NewProc(""EvtGetObjectArrayProperty"")
+	evtGetObjectArraySize                = wevtapi.NewProc(""EvtGetObjectArraySize"")
+	evtGetPublisherMetadataProperty      = wevtapi.NewProc(""EvtGetPublisherMetadataProperty"")
+	evtGetQueryInfo                      = wevtapi.NewProc(""EvtGetQueryInfo"")
+	evtIntAssertConfig                   = wevtapi.NewProc(""EvtIntAssertConfig"")
+	evtIntCreateBinXMLFromCustomXML      = wevtapi.NewProc(""EvtIntCreateBinXMLFromCustomXML"")
+	evtIntCreateLocalLogfile             = wevtapi.NewProc(""EvtIntCreateLocalLogfile"")
+	evtIntGetClassicLogDisplayName       = wevtapi.NewProc(""EvtIntGetClassicLogDisplayName"")
+	evtIntRenderResourceEventTemplate    = wevtapi.NewProc(""EvtIntRenderResourceEventTemplate"")
+	evtIntReportAuthzEventAndSourceAsync = wevtapi.NewProc(""EvtIntReportAuthzEventAndSourceAsync"")
+	evtIntReportEventAndSourceAsync      = wevtapi.NewProc(""EvtIntReportEventAndSourceAsync"")
+	evtIntRetractConfig                  = wevtapi.NewProc(""EvtIntRetractConfig"")
+	evtIntSysprepCleanup                 = wevtapi.NewProc(""EvtIntSysprepCleanup"")
+	evtIntWriteXmlEventToLocalLogfile    = wevtapi.NewProc(""EvtIntWriteXmlEventToLocalLogfile"")
+	evtNextChannelPath                   = wevtapi.NewProc(""EvtNextChannelPath"")
+	evtNextEventMetadata                 = wevtapi.NewProc(""EvtNextEventMetadata"")
+	evtNextPublisherId                   = wevtapi.NewProc(""EvtNextPublisherId"")
+	evtNext                              = wevtapi.NewProc(""EvtNext"")
+	evtOpenChannelConfig                 = wevtapi.NewProc(""EvtOpenChannelConfig"")
+	evtOpenChannelEnum                   = wevtapi.NewProc(""EvtOpenChannelEnum"")
+	evtOpenEventMetadataEnum             = wevtapi.NewProc(""EvtOpenEventMetadataEnum"")
+	evtOpenLog                           = wevtapi.NewProc(""EvtOpenLog"")
+	evtOpenPublisherEnum                 = wevtapi.NewProc(""EvtOpenPublisherEnum"")
+	evtOpenPublisherMetadata             = wevtapi.NewProc(""EvtOpenPublisherMetadata"")
+	evtOpenSession                       = wevtapi.NewProc(""EvtOpenSession"")
+	evtQuery                             = wevtapi.NewProc(""EvtQuery"")
+	evtRender                            = wevtapi.NewProc(""EvtRender"")
+	evtSaveChannelConfig                 = wevtapi.NewProc(""EvtSaveChannelConfig"")
+	evtSeek                              = wevtapi.NewProc(""EvtSeek"")
+	evtSetChannelConfigProperty          = wevtapi.NewProc(""EvtSetChannelConfigProperty"")
+	evtSetObjectArrayProperty            = wevtapi.NewProc(""EvtSetObjectArrayProperty"")
+	evtSubscribe                         = wevtapi.NewProc(""EvtSubscribe"")
+	evtUpdateBookmark                    = wevtapi.NewProc(""EvtUpdateBookmark"")
+)
+",5.462278000000001
+go-c2ad4f5a51b3d01505b4e83abef738de4f044ecc836069b0d06e9241ffa0d01f,Go,6.7658343,"// functions1
+// Make me compile!
+
+package main
+
+func main() {
+	call_me()
+}
+
+func call_me() {}
+",5.462278000000001
+java-58194923b702bdaebb2bc38a4f18b7c721faed04e4ea9e190d29393fb17317fc,Java,9.840623,"package net.minecraft.server;
+
+public interface PlayerFileData {
+
+    void a(EntityHuman entityhuman);
+
+    void b(EntityHuman entityhuman);
+}
+",5.462278000000001
+java-fa8c7a302b4169f7c544fae7e0020c2c42dd33e8d392f686b846e8a922894178,Java,5.915625,"package edu.cs4730.qrDemo;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.os.Bundle;
+import android.view.View;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.TextView;
+
+/*
+ * NOTE. There is no easy way to tell the simulator to use a picture
+ * so you need to scan via a actual device!
+ */
+
+public class qrDemoActivity extends Activity {
+	TextView log;
+	Button scani, encodei, encodeii,scanii;
+	EditText edti, edtii;
+
+	/** Called when the activity is first created. */
+	@Override
+	public void onCreate(Bundle savedInstanceState) {
+		super.onCreate(savedInstanceState);
+		setContentView(R.layout.main);
+		//
+		log = (TextView)findViewById(R.id.log);
+		
+		//using only intents
+		edti = (EditText)findViewById(R.id.edti);
+		scani = (Button)findViewById(R.id.scani);
+		encodei = (Button)findViewById(R.id.encodei);
+		Button.OnClickListener mScan = new Button.OnClickListener() {
+			public void onClick(View v) {
+				Intent intent = new Intent(""com.google.zxing.client.android.SCAN"");
+				//intent.putExtra(""SCAN_MODE"", ""QR_CODE_MODE"");
+				intent.putExtra(""com.google.zxing.client.android.SCAN.SCAN_MODE"", ""QR_CODE_MODE"");
+
+				startActivityForResult(intent, 0);
+			}
+		};
+		scani.setOnClickListener(mScan);
+		Button.OnClickListener mEncode = new Button.OnClickListener() {
+			public void onClick(View v) {
+				encodeBarcode(""TEXT_TYPE"", edti.getText().toString());
+			}
+		};
+		encodei.setOnClickListener(mEncode);
+
+
+		//using the intentintegrator
+		scanii = (Button)findViewById(R.id.scanii);
+		encodeii = (Button)findViewById(R.id.encodeii);
+
+		Button.OnClickListener scanQRCode = new Button.OnClickListener() {
+			@Override
+			public void onClick(View v) {
+				IntentIntegrator integrator = new IntentIntegrator(qrDemoActivity.this);
+				integrator.initiateScan(IntentIntegrator.QR_CODE_TYPES);
+			}
+		};
+		scanii.setOnClickListener(scanQRCode);
+		Button.OnClickListener mEncodeii = new Button.OnClickListener() {
+			public void onClick(View v) {
+				encodeBarcode2(""TEXT_TYPE"", edti.getText().toString());
+			}
+		};
+		encodeii.setOnClickListener(mEncodeii);
+	}
+
+	//using the intents to call the XYing code.
+	private void encodeBarcode(String type, String data) {
+		//for other encoding types, see http://code.google.com/p/zxing/source/browse/trunk/androidtest/src/com/google/zxing/client/androidtest/ZXingTestActivity.java
+		Intent intent = new Intent(""com.google.zxing.client.android.ENCODE"");
+		intent.putExtra(""ENCODE_TYPE"", type);
+		intent.putExtra(""ENCODE_DATA"", data);
+		startActivity(intent);
+	}
+
+	//encode the data, but using the IntentIntegrator
+	private void encodeBarcode2(String type, String data) {
+		IntentIntegrator integrator = new IntentIntegrator(qrDemoActivity.this);
+		integrator.shareText(data);
+	}
+
+	//wait for result from startActivityForResult calls.
+	public void onActivityResult(int requestCode, int resultCode, Intent intent) {
+
+		//code to handle the intentintegrator, then 
+		IntentResult scanResult = IntentIntegrator.parseActivityResult(requestCode, resultCode, intent);
+		if (scanResult != null) {
+			// handle scan result
+			String contents = scanResult.getContents();
+			if (contents != null) {
+				logthis(""[II] Scan result is ""+ scanResult.toString());
+			} else {
+				logthis(""[II] Scan failed or canceled"");
+			}
+
+		} else if (requestCode == 0) {
+			//normal intent return codes.
+			if (resultCode == RESULT_OK) {
+				String contents = intent.getStringExtra(""SCAN_RESULT"");
+				String format = intent.getStringExtra(""SCAN_RESULT_FORMAT"");
+				// Handle successful scan
+				logthis(""[I] scan Result is "" + contents);
+				logthis(""[I] scan Format is "" + format);
+			} else if (resultCode == RESULT_CANCELED) {
+				// Handle cancel
+				logthis(""[I] scan cancel"");
+			}
+		}
+	}
+	
+	/*
+	 * simple method to add the log TextView.
+	 */
+	public void logthis (String newinfo) {
+		if (newinfo != """") {
+			log.setText(log.getText() + ""\n"" + newinfo);
+		}
+	}
+
+}",5.462278000000001
+java-6bf1e0f854bbe8c181702495def8191c033713534fda8b88c9425cc9c73bbc2c,Java,5.8556085,"/***********************************************************************
+ * mt4j Copyright (c) 2008 - 2009 C.Ruff, Fraunhofer-Gesellschaft All rights reserved.
+ *  
+ *   This program is free software: you can redistribute it and/or modify
+ *   it under the terms of the GNU General Public License as published by
+ *   the Free Software Foundation, either version 3 of the License, or
+ *   (at your option) any later version.
+ *
+ *   This program is distributed in the hope that it will be useful,
+ *   but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *   GNU General Public License for more details.
+ *
+ *   You should have received a copy of the GNU General Public License
+ *   along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ ***********************************************************************/
+package org.mt4j.util.math;
+
+import java.nio.IntBuffer;
+
+import org.mt4j.components.visibleComponents.shapes.mesh.MTTriangleMesh;
+
+
+
+
+/**
+ * The Class ToolsIntersection.
+ */
+public class ToolsIntersection {
+
+	/**
+	 * Calculates the intersection of a ray and a plane.
+	 * 
+	 * @param ray the ray
+	 * @param planePoint1 the plane point1
+	 * @param planePoint2 the plane point2
+	 * @param planePoint3 the plane point3
+	 * 
+	 * @return the ray plane intersection
+	 * 
+	 * the intersection point or 'null' if there is not intersection
+	 */
+	public static Vector3D getRayPlaneIntersection(Ray ray, Vector3D planePoint1, Vector3D planePoint2, Vector3D planePoint3){
+		return getRayPlaneIntersection(ray, Tools3D.getNormal(planePoint1, planePoint2, planePoint3, true), planePoint1);
+	}
+	
+	
+	/**
+	 * Calculates the intersection of a ray and a plane.
+	 * 
+	 * @param ray the ray
+	 * @param planeNormal the plane normal
+	 * @param pointInPlane the point in plane
+	 * 
+	 * @return the ray plane intersection
+	 * 
+	 * the intersection point or 'null' if there is not intersection
+	 */
+	public static Vector3D getRayPlaneIntersection(Ray ray, Vector3D planeNormal, Vector3D pointInPlane){
+		Vector3D rayStartPoint 			= ray.getRayStartPoint();
+		Vector3D pointInRayDirection 	= ray.getPointInRayDirection();
+		
+		//calculate D, with the substitution of x,y,z with the values of point a point in the polygons plane
+		float d = - (planeNormal.dot(pointInPlane));
+		
+		//make a copy because the vector gets changed
+		Vector3D rayDirectionVect = pointInRayDirection.getSubtracted(rayStartPoint);
+		
+		//solve for t
+		float t = - ((planeNormal.dot(rayStartPoint) + d)) / 
+					 (planeNormal.dot(rayDirectionVect));
+		
+		if (t<=0) 
+			 return null;
+		else {
+			//calculate the intersection point
+			rayDirectionVect.scaleLocal(t);
+			Vector3D point = rayStartPoint.getAdded(rayDirectionVect);
+			return point;
+		}
+	}
+
+	
+	
+	/**
+	 * Tests if the given ray intersects a triangle specified by the three given vector points.
+	 * Returns the intersection point or null if there is none.
+	 * 
+	 * @param R the r
+	 * @param t0 the t0
+	 * @param t1 the t1
+	 * @param t2 the t2
+	 * 
+	 * @return the ray triangle intersection
+	 * 
+	 * the intersection point
+	 */
+	public static Vector3D getRayTriangleIntersection(Ray R, Vector3D t0, Vector3D t1, Vector3D t2){
+		return getRayTriangleIntersection(R, t0, t1, t2, null);
+	}
+	
+	
+	
+	/**
+	 * Tests if the given ray intersects a triangle specified by the three given vector points.
+	 * Returns the intersection point or null if there is none.<br>
+	 * This method uses the provided triangle normal vector for speeding things
+	 * up so the normal doesent have to be computed again if its already cached somewhere.
+	 * <p><strong>Note:</strong> The provided normal vector should NOT be normalized! (For detection of
+	 * degenerate triangles)
+	 * 
+	 * @param R the r
+	 * @param t0 the t0
+	 * @param t1 the t1
+	 * @param t2 the t2
+	 * @param n the triangles normal vector
+	 * 
+	 * @return the ray triangle intersection
+	 */
+	public static Vector3D getRayTriangleIntersection(Ray R, Vector3D t0, Vector3D t1, Vector3D t2, Vector3D n){
+		Vector3D  u, v;             // triangle vectors
+		Vector3D  dir, w0, w;          // ray vectors
+		float     r, a, b;             // params to calc ray-plane intersect
+
+		// get triangle edge vectors and plane normal
+		u = t1.getSubtracted(t0);
+		v = t2.getSubtracted(t0);
+		
+		if (n == null) 
+			n = u.getCross(v);
+		
+//		if (n.equalsVector(Vector3D.ZERO_VECTOR)){ // triangle is degenerate
+//			return null;
+//		}
+		
+//		Vector3D n2 = 
+		if (n.equalsVectorWithTolerance(Vector3D.ZERO_VECTOR, FastMath.ZERO_TOLERANCE)){ // triangle is degenerate
+			return null;
+		}
+			
+		dir = R.getPointInRayDirection().getSubtracted(R.getRayStartPoint());
+		w0 	= R.getRayStartPoint().getSubtracted(t0);
+		a 	= -n.dot(w0);
+		b 	= n.dot(dir);
+		
+		if (Math.abs(b) < FastMath.FLT_EPSILON) {     // ray is parallel to triangle plane
+			if (a == 0){                // ray lies in triangle plane
+				return null;
+			}
+			else {
+				return null;
+			}
+		}
+
+		// get intersect point of ray with triangle plane
+		r = a / b;
+		if (r < 0.0){                   // ray goes away from triangle
+			return null;
+		}
+		// for a segment, also test if (r > 1.0) => no intersect
+		
+		dir.scaleLocal(r);
+		Vector3D I = R.getRayStartPoint().getAdded(dir) ;
+		
+//		// is I inside T?
+		float uu, uv, vv, wu, wv, D;
+		uu = u.dot(u);
+		uv = u.dot(v);
+		vv = v.dot(v);
+		w = I.getSubtracted(t0);
+		wu = w.dot(u);
+		wv = w.dot(v);
+		D = uv * uv - uu * vv;
+
+		// get and test parametric coords
+		float s, t;
+		s = (uv * wv - vv * wu) / D;
+		
+		if (s < 0.0 || s > 1.0){        // I is outside T
+			return null;
+		}
+		
+		t = (uv * wu - uu * wv) / D;
+		if (t < 0.0 || (s + t) > 1.0){  // I is outside T
+			return null;
+		}
+		return I;
+	}
+	
+	
+	
+	
+	/////////////////////////////////////////////////
+	/** EPSILON represents the error buffer used to denote a hit. */
+    public static final double EPSILON = 1e-12;
+
+    /** The Constant tempVa. */
+    private static final Vector3D tempVa = new Vector3D();
+
+    /** The Constant tempVb. */
+    private static final Vector3D tempVb = new Vector3D();
+
+    /** The Constant tempVc. */
+    private static final Vector3D tempVc = new Vector3D();
+
+    /** The Constant tempVd. */
+    private static final Vector3D tempVd = new Vector3D();
+
+    /** The Constant tempVe. */
+    private static final Vector3D tempVe = new Vector3D();
+
+    /** The Constant tempFa. */
+    private static final float[] tempFa = new float[2];
+
+    /** The Constant tempFb. */
+    private static final float[] tempFb = new float[2];
+
+    /** The Constant tempV2a. */
+    private static final Vector3D tempV2a = new Vector3D();
+
+    /** The Constant tempV2b. */
+    private static final Vector3D tempV2b = new Vector3D();
+
+    /**
+     * This is a <b>VERY </b> brute force method of detecting if two MTTriangleMesh
+     * objects intersect.
+     * 
+     * @param mesh1 The first TriMesh.
+     * @param mesh2 The second TriMesh.
+     * 
+     * @return True if they intersect, false otherwise.
+     */
+    public static boolean isMeshesIntersecting(MTTriangleMesh mesh1, MTTriangleMesh mesh2) {
+    	IntBuffer indexA = mesh1.getGeometryInfo().getIndexBuff();
+    	IntBuffer indexB = mesh2.getGeometryInfo().getIndexBuff();
+    	
+    	//Transform the vertices of both meshes into world coordinates
+    	Matrix aTransform = mesh1.getGlobalMatrix();
+    	Matrix bTransform = mesh2.getGlobalMatrix();
+
+    	Vector3D[] vertA = ToolsBuffers.getVector3DArray(mesh1.getGeometryInfo().getVertBuff());
+//    	Vector3D[] vertA = mesh1.getGeometryInfo().getVerticesLocal(); //This would have to be copied..
+    	Vector3D.transFormArrayLocal(aTransform, vertA);
+
+    	Vector3D[] vertB = ToolsBuffers.getVector3DArray(mesh2.getGeometryInfo().getVertBuff());
+//    	Vector3D[] vertB = mesh2.getGeometryInfo().getVerticesLocal(); 
+    	Vector3D.transFormArrayLocal(bTransform, vertB);
+
+    	for (int i = 0; i < mesh1.getTriangleCount(); i++) {
+    		for (int j = 0; j < mesh2.getTriangleCount(); j++) {
+    			if (isTrianglesIntersect(vertA[indexA.get(i * 3 + 0)],
+    					vertA[indexA.get(i * 3 + 1)], vertA[indexA.get(i * 3 + 2)],
+    					vertB[indexB.get(j * 3 + 0)], vertB[indexB.get(j * 3 + 1)],
+    					vertB[indexB.get(j * 3 + 2)]))
+    				return true;
+    		}
+    	}
+    	return false;
+    }
+
+    /**
+     * This method tests for the intersection between two triangles defined by
+     * their vertexes. Converted to java from C code found at
+     * http://www.acm.org/jgt/papers/Moller97/tritri.html
+     * 
+     * @param v0 First triangle's first vertex.
+     * @param v1 First triangle's second vertex.
+     * @param v2 First triangle's third vertex.
+     * @param u0 Second triangle's first vertex.
+     * @param u1 Second triangle's second vertex.
+     * @param u2 Second triangle's third vertex.
+     * 
+     * @return True if the two triangles intersect, false otherwise.
+     */
+    public static boolean isTrianglesIntersect(	Vector3D v0, Vector3D v1, Vector3D v2,
+                    							Vector3D u0, Vector3D u1, Vector3D u2)
+    {
+    	Vector3D e1 = tempVa;
+    	Vector3D e2 = tempVb;
+    	Vector3D n1 = tempVc;
+    	Vector3D n2 = tempVd;
+    	float d1, d2;
+    	float du0, du1, du2, dv0, dv1, dv2;
+    	Vector3D d = tempVe;
+    	float[] isect1 = tempFa;
+    	float[] isect2 = tempFb;
+    	float du0du1, du0du2, dv0dv1, dv0dv2;
+    	short index;
+    	float vp0, vp1, vp2;
+    	float up0, up1, up2;
+    	float bb, cc, max;
+    	float xx, yy, xxyy, tmp;
+
+    	/* compute plane equation of triangle(v0,v1,v2) */
+    	e1 = v1.getSubtracted(v0);
+    	e2 = v2.getSubtracted(v0);
+    	n1 = e1.getCross(e2);
+
+//  	v1.subtract(v0, e1);
+//  	v2.subtract(v0, e2);
+//  	e1.cross(e2, n1);
+    	d1 = -n1.dot(v0);
+    	/* plane equation 1: n1.X+d1=0 */
+
+    	/*
+    	 * put u0,u1,u2 into plane equation 1 to compute signed distances to the
+    	 * plane
+    	 */
+    	du0 = n1.dot(u0) + d1;
+    	du1 = n1.dot(u1) + d1;
+    	du2 = n1.dot(u2) + d1;
+
+    	/* coplanarity robustness check */
+    	if (FastMath.abs(du0) < EPSILON)
+    		du0 = 0.0f;
+    	if (FastMath.abs(du1) < EPSILON)
+    		du1 = 0.0f;
+    	if (FastMath.abs(du2) < EPSILON)
+    		du2 = 0.0f;
+    	du0du1 = du0 * du1;
+    	du0du2 = du0 * du2;
+
+    	if (du0du1 > 0.0f && du0du2 > 0.0f) {
+    		return false;
+    	}
+
+    	/* compute plane of triangle (u0,u1,u2) */
+//  	u1.subtract(u0, e1);
+//  	u2.subtract(u0, e2);
+//  	e1.cross(e2, n2);
+    	e1 = u1.getSubtracted(u0);
+    	e2 = u2.getSubtracted(u0);
+    	n1 = e1.getCross(e2);
+
+    	d2 = -n2.dot(u0);
+    	/* plane equation 2: n2.X+d2=0 */
+
+    	/* put v0,v1,v2 into plane equation 2 */
+    	dv0 = n2.dot(v0) + d2;
+    	dv1 = n2.dot(v1) + d2;
+    	dv2 = n2.dot(v2) + d2;
+
+
+    	if (FastMath.abs(dv0) < EPSILON)
+    		dv0 = 0.0f;
+    	if (FastMath.abs(dv1) < EPSILON)
+    		dv1 = 0.0f;
+    	if (FastMath.abs(dv2) < EPSILON)
+    		dv2 = 0.0f;
+
+    	dv0dv1 = dv0 * dv1;
+    	dv0dv2 = dv0 * dv2;
+
+    	if (dv0dv1 > 0.0f && dv0dv2 > 0.0f) { /*
+    	 * same sign on all of them + not
+    	 * equal 0 ?
+    	 */
+    		return false; /* no intersection occurs */
+    	}
+
+    	/* compute direction of intersection line */
+    	d = n1.getCross(n2);
+//  	n1.cross(n2, d);
+
+    	/* compute and index to the largest component of d */
+    	max = FastMath.abs(d.x);
+    	index = 0;
+    	bb = FastMath.abs(d.y);
+    	cc = FastMath.abs(d.z);
+    	if (bb > max) {
+    		max = bb;
+    		index = 1;
+    	}
+    	if (cc > max) {
+    		max = cc;
+    		vp0 = v0.z;
+    		vp1 = v1.z;
+    		vp2 = v2.z;
+
+    		up0 = u0.z;
+    		up1 = u1.z;
+    		up2 = u2.z;
+
+    	} else if (index == 1) {
+    		vp0 = v0.y;
+    		vp1 = v1.y;
+    		vp2 = v2.y;
+
+    		up0 = u0.y;
+    		up1 = u1.y;
+    		up2 = u2.y;
+    	} else {
+    		vp0 = v0.x;
+    		vp1 = v1.x;
+    		vp2 = v2.x;
+
+    		up0 = u0.x;
+    		up1 = u1.x;
+    		up2 = u2.x;
+    	}
+
+    	/* compute interval for triangle 1 */
+    	Vector3D abc 	= tempVa;
+    	Vector3D x0x1 	= tempV2a;
+    	if (newComputeIntervals(vp0, vp1, vp2, dv0, dv1, dv2, dv0dv1, dv0dv2,
+    			abc, x0x1)) {
+    		return coplanarTriTri(n1, v0, v1, v2, u0, u1, u2);
+    	}
+
+    	/* compute interval for triangle 2 */
+    	Vector3D def = tempVb;
+    	Vector3D y0y1 = tempV2b;
+    	if (newComputeIntervals(up0, up1, up2, du0, du1, du2, du0du1, du0du2,
+    			def, y0y1)) {
+    		return coplanarTriTri(n1, v0, v1, v2, u0, u1, u2);
+    	}
+
+    	xx = x0x1.x * x0x1.y;
+    	yy = y0y1.x * y0y1.y;
+    	xxyy = xx * yy;
+
+    	tmp = abc.x * xxyy;
+    	isect1[0] = tmp + abc.y * x0x1.y * yy;
+    	isect1[1] = tmp + abc.z * x0x1.x * yy;
+
+    	tmp = def.x * xxyy;
+    	isect2[0] = tmp + def.y * xx * y0y1.y;
+    	isect2[1] = tmp + def.z * xx * y0y1.x;
+
+    	sort(isect1);
+    	sort(isect2);
+
+    	if (isect1[1] < isect2[0] || isect2[1] < isect1[0]) {
+    		return false;
+    	}
+
+    	return true;            
+    }
+
+    /**
+     * Sort.
+     * 
+     * @param f the f
+     */
+    private static void sort(float[] f) {
+    	if (f[0] > f[1]) {
+    		float c = f[0];
+    		f[0] = f[1];
+    		f[1] = c;
+    	}
+    }
+
+    /**
+     * New compute intervals.
+     * 
+     * @param vv0 the vv0
+     * @param vv1 the vv1
+     * @param vv2 the vv2
+     * @param d0 the d0
+     * @param d1 the d1
+     * @param d2 the d2
+     * @param d0d1 the d0d1
+     * @param d0d2 the d0d2
+     * @param abc the abc
+     * @param x0x1 the x0x1
+     * 
+     * @return true, if successful
+     */
+    private static boolean newComputeIntervals(float vv0, float vv1, float vv2,
+    								float d0, float d1, float d2, float d0d1, float d0d2, Vector3D abc,Vector3D x0x1
+    ) {
+    	if (d0d1 > 0.0f) {
+    		/* here we know that d0d2 <=0.0 */
+    		/*
+    		 * that is d0, d1 are on the same side, d2 on the other or on the
+    		 * plane
+    		 */
+    		abc.x = vv2;
+    		abc.y = (vv0 - vv2) * d2;
+    		abc.z = (vv1 - vv2) * d2;
+    		x0x1.x = d2 - d0;
+    		x0x1.y = d2 - d1;
+    	} else if (d0d2 > 0.0f) {
+    		/* here we know that d0d1 <=0.0 */
+    		abc.x = vv1;
+    		abc.y = (vv0 - vv1) * d1;
+    		abc.z = (vv2 - vv1) * d1;
+    		x0x1.x = d1 - d0;
+    		x0x1.y = d1 - d2;
+    	} else if (d1 * d2 > 0.0f || d0 != 0.0f) {
+    		/* here we know that d0d1 <=0.0 or that d0!=0.0 */
+    		abc.x = vv0;
+    		abc.y = (vv1 - vv0) * d0;
+    		abc.z = (vv2 - vv0) * d0;
+    		x0x1.x = d0 - d1;
+    		x0x1.y = d0 - d2;
+    	} else if (d1 != 0.0f) {
+    		abc.x = vv1;
+    		abc.y = (vv0 - vv1) * d1;
+    		abc.z = (vv2 - vv1) * d1;
+    		x0x1.x = d1 - d0;
+    		x0x1.y = d1 - d2;
+    	} else if (d2 != 0.0f) {
+    		abc.x = vv2;
+    		abc.y = (vv0 - vv2) * d2;
+    		abc.z = (vv1 - vv2) * d2;
+    		x0x1.x = d2 - d0;
+    		x0x1.y = d2 - d1;
+    	} else {
+    		/* triangles are coplanar */
+    		return true;
+    	}
+    	return false;
+    }
+
+    /**
+     * Coplanar tri tri.
+     * 
+     * @param n the n
+     * @param v0 the v0
+     * @param v1 the v1
+     * @param v2 the v2
+     * @param u0 the u0
+     * @param u1 the u1
+     * @param u2 the u2
+     * 
+     * @return true, if successful
+     */
+    private static boolean coplanarTriTri(Vector3D n, Vector3D v0, Vector3D v1,
+    									Vector3D v2, Vector3D u0, Vector3D u1, Vector3D u2) {
+    	Vector3D a = new Vector3D();
+    	short i0, i1;
+    	a.x = FastMath.abs(n.x);
+    	a.y = FastMath.abs(n.y);
+    	a.z = FastMath.abs(n.z);
+
+    	if (a.x > a.y) {
+    		if (a.x > a.z) {
+    			i0 = 1; /* a[0] is greatest */
+    			i1 = 2;
+    		} else {
+    			i0 = 0; /* a[2] is greatest */
+    			i1 = 1;
+    		}
+    	} else /* a[0] <=a[1] */{
+    		if (a.z > a.y) {
+    			i0 = 0; /* a[2] is greatest */
+    			i1 = 1;
+    		} else {
+    			i0 = 0; /* a[1] is greatest */
+    			i1 = 2;
+    		}
+    	}
+
+    	/* test all edges of triangle 1 against the edges of triangle 2 */
+    	float[] v0f = new float[3];
+    	v0.toArray(v0f);
+    	float[] v1f = new float[3];
+    	v1.toArray(v1f);
+    	float[] v2f = new float[3];
+    	v2.toArray(v2f);
+    	float[] u0f = new float[3];
+    	u0.toArray(u0f);
+    	float[] u1f = new float[3];
+    	u1.toArray(u1f);
+    	float[] u2f = new float[3];
+    	u2.toArray(u2f);
+    	if (edgeAgainstTriEdges(v0f, v1f, u0f, u1f, u2f, i0, i1)) {
+    		return true;
+    	}
+
+    	if (edgeAgainstTriEdges(v1f, v2f, u0f, u1f, u2f, i0, i1)) {
+    		return true;
+    	}
+
+    	if (edgeAgainstTriEdges(v2f, v0f, u0f, u1f, u2f, i0, i1)) {
+    		return true;
+    	}
+
+
+    	/* finally, test if tri1 is totally contained in tri2 or vice versa */
+    	pointInTri(v0f, u0f, u1f, u2f, i0, i1);
+    	pointInTri(u0f, v0f, v1f, v2f, i0, i1);
+
+    	return false;
+    }
+
+    /**
+     * Point in tri.
+     * 
+     * @param V0 the v0
+     * @param U0 the u0
+     * @param U1 the u1
+     * @param U2 the u2
+     * @param i0 the i0
+     * @param i1 the i1
+     * 
+     * @return true, if successful
+     */
+    private static boolean pointInTri(float[] V0, float[] U0, float[] U1,
+    									float[] U2, int i0, int i1) {
+    	float a, b, c, d0, d1, d2;
+    	/* is T1 completly inside T2? */
+    	/* check if V0 is inside tri(U0,U1,U2) */
+    	a = U1[i1] - U0[i1];
+    	b = -(U1[i0] - U0[i0]);
+    	c = -a * U0[i0] - b * U0[i1];
+    	d0 = a * V0[i0] + b * V0[i1] + c;
+
+    	a = U2[i1] - U1[i1];
+    	b = -(U2[i0] - U1[i0]);
+    	c = -a * U1[i0] - b * U1[i1];
+    	d1 = a * V0[i0] + b * V0[i1] + c;
+
+    	a = U0[i1] - U2[i1];
+    	b = -(U0[i0] - U2[i0]);
+    	c = -a * U2[i0] - b * U2[i1];
+    	d2 = a * V0[i0] + b * V0[i1] + c;
+    	if (d0 * d1 > 0.0 && d0 * d2 > 0.0)
+    		return true;
+
+    	return false;
+    }
+
+    /**
+     * Edge against tri edges.
+     * 
+     * @param v0 the v0
+     * @param v1 the v1
+     * @param u0 the u0
+     * @param u1 the u1
+     * @param u2 the u2
+     * @param i0 the i0
+     * @param i1 the i1
+     * 
+     * @return true, if successful
+     */
+    private static boolean edgeAgainstTriEdges(float[] v0, float[] v1,
+    											float[] u0, float[] u1, float[] u2, int i0, int i1) {
+    	float aX, aY;
+    	aX = v1[i0] - v0[i0];
+    	aY = v1[i1] - v0[i1];
+    	/* test edge u0,u1 against v0,v1 */
+    	if (edgeEdgeTest(v0, u0, u1, i0, i1, aX, aY)) {
+    		return true;
+    	}
+    	/* test edge u1,u2 against v0,v1 */
+    	if (edgeEdgeTest(v0, u1, u2, i0, i1, aX, aY)) {
+    		return true;
+    	}
+    	/* test edge u2,u1 against v0,v1 */
+    	if (edgeEdgeTest(v0, u2, u0, i0, i1, aX, aY)) {
+    		return true;
+    	}
+    	return false;
+    }
+
+    /**
+     * Edge edge test.
+     * 
+     * @param v0 the v0
+     * @param u0 the u0
+     * @param u1 the u1
+     * @param i0 the i0
+     * @param i1 the i1
+     * @param aX the a x
+     * @param Ay the ay
+     * 
+     * @return true, if successful
+     */
+    private static boolean edgeEdgeTest(float[] v0, float[] u0, float[] u1,
+    									int i0, int i1, float aX, float Ay) {
+    	float Bx = u0[i0] - u1[i0];
+    	float By = u0[i1] - u1[i1];
+    	float Cx = v0[i0] - u0[i0];
+    	float Cy = v0[i1] - u0[i1];
+    	float f = Ay * Bx - aX * By;
+    	float d = By * Cx - Bx * Cy;
+    	if ((f > 0 && d >= 0 && d <= f) || (f < 0 && d <= 0 && d >= f)) {
+    		float e = aX * Cy - Ay * Cx;
+    		if (f > 0) {
+    			if (e >= 0 && e <= f)
+    				return true;
+    		} else {
+    			if (e <= 0 && e >= f)
+    				return true;
+    		}
+    	}
+    	return false;
+    }
+
+    
+    
+    
+    
+    
+    /**
+     * from paul bourke ( http://local.wasp.uwa.edu.au/~pbourke/geometry/lineline2d/ )
+     *
+     */
+    public static final int COINCIDENT = 0;
+
+    public static final int PARALLEL = 1;
+
+    public static final int INTERESECTING = 2;
+
+    public static final int NOT_INTERESECTING = 3;
+
+    public static int lineLineIntersect2D(Vector3D aBegin, Vector3D aEnd,
+                                        Vector3D bBegin, Vector3D bEnd,
+                                        Vector3D theIntersection) {
+        float denom = ( (bEnd.y - bBegin.y) * (aEnd.x - aBegin.x)) -
+                      ( (bEnd.x - bBegin.x) * (aEnd.y - aBegin.y));
+
+        float nume_a = ( (bEnd.x - bBegin.x) * (aBegin.y - bBegin.y)) -
+                       ( (bEnd.y - bBegin.y) * (aBegin.x - bBegin.x));
+
+        float nume_b = ( (aEnd.x - aBegin.x) * (aBegin.y - bBegin.y)) -
+                       ( (aEnd.y - aBegin.y) * (aBegin.x - bBegin.x));
+
+        if (denom == 0.0f) {
+            if (nume_a == 0.0f && nume_b == 0.0f) {
+                return COINCIDENT;
+            }
+            return PARALLEL;
+        }
+
+        float ua = nume_a / denom;
+        float ub = nume_b / denom;
+
+        if (ua >= 0.0f && ua <= 1.0f && ub >= 0.0f && ub <= 1.0f) {
+            if (theIntersection != null) {
+                // Get the intersection point.
+                theIntersection.x = aBegin.x + ua * (aEnd.x - aBegin.x);
+                theIntersection.y = aBegin.y + ua * (aEnd.y - aBegin.y);
+            }
+            return INTERESECTING;
+        }
+        return NOT_INTERESECTING;
+    }
+
+
+
+  
+    /**
+     * Gets the shortest distance between lines.
+     * 
+     * from paul bourke ( http://local.wasp.uwa.edu.au/~pbourke/geometry/lineline3d/ )
+     *
+     * Calculate the line segment PaPb that is the shortest route between
+     * two lines P1P2 and P3P4. Calculate also the values of mua and mub where
+     * Pa = P1 + mua (P2 - P1)
+     * Pb = P3 + mub (P4 - P3)
+     * Return FALSE if no solution exists.
+     *
+     * 
+     * @param p1 the p1 line 1 point1
+     * @param p2 the p2 line 1 point2
+     * @param p3 the p3 line 2 point1
+     * @param p4 the p4 line 2 point2
+     * @param pa the pa a not null vector that will be filled with the first point if the shortest distance line
+     * @param pb the pb a not null vector that will be filled with the 2nd point if the shortest distance line
+     * @param theResult the result - a float[2] array
+     * 
+     * @return the shortest distance between lines
+     */
+    public static boolean getShortestDistanceBetweenLines(Vector3D p1, Vector3D p2, Vector3D p3, Vector3D p4,
+                                            Vector3D pa, Vector3D pb,
+                                            float[] theResult) {
+
+        final Vector3D p13 = p1.getSubtracted(p3);
+        final Vector3D p43 = p4.getSubtracted(p3);
+        if (Math.abs(p43.x) < EPSILON && Math.abs(p43.y) < EPSILON && Math.abs(p43.z) < EPSILON) {
+            return false;
+        }
+
+        final Vector3D p21 = p2.getSubtracted(p1);
+        if (Math.abs(p21.x) < EPSILON && Math.abs(p21.y) < EPSILON && Math.abs(p21.z) < EPSILON) {
+            return false;
+        }
+
+        final float d1343 = p13.x * p43.x + p13.y * p43.y + p13.z * p43.z;
+        final float d4321 = p43.x * p21.x + p43.y * p21.y + p43.z * p21.z;
+        final float d1321 = p13.x * p21.x + p13.y * p21.y + p13.z * p21.z;
+        final float d4343 = p43.x * p43.x + p43.y * p43.y + p43.z * p43.z;
+        final float d2121 = p21.x * p21.x + p21.y * p21.y + p21.z * p21.z;
+
+        final float denom = d2121 * d4343 - d4321 * d4321;
+        if (Math.abs(denom) < EPSILON) {
+            return false;
+        }
+        final float numer = d1343 * d4321 - d1321 * d4343;
+
+        final float mua = numer / denom;
+        final float mub = (d1343 + d4321 * mua) / d4343;
+
+        pa.x = p1.x + mua * p21.x;
+        pa.y = p1.y + mua * p21.y;
+        pa.z = p1.z + mua * p21.z;
+        pb.x = p3.x + mub * p43.x;
+        pb.y = p3.y + mub * p43.y;
+        pb.z = p3.z + mub * p43.z;
+
+        if (theResult != null) {
+            theResult[0] = mua;
+            theResult[1] = mub;
+        }
+        return true;
+    }
+
+
+
+    //TODO TEST THESE METHODS!
+    /**
+    *
+    * DistancePointLine Unit Test
+    * Copyright (c) 2002, All rights reserved
+    *
+    * Damian Coventry
+    * Tuesday, 16 July 2002
+    *
+    * Implementation of theory by Paul Bourke
+    *
+    * @param thePoint Vector3D
+    * @param theLineStart Vector3D
+    * @param theLineEnd Vector3D
+    * @return float
+    */
+   public static float distancePointLineSegment(final Vector3D thePoint,
+                                                final Vector3D theLineStart,
+                                                final Vector3D theLineEnd) {
+       final float u = distancePointLineU(thePoint, theLineStart, theLineEnd);
+
+       if (u < 0.0f || u > 1.0f) {
+           return -1; // closest point does not fall within the line segment
+       }
+
+       final Vector3D myIntersection = new Vector3D();
+       myIntersection.x = theLineStart.x + u * (theLineEnd.x - theLineStart.x);
+       myIntersection.y = theLineStart.y + u * (theLineEnd.y - theLineStart.y);
+       myIntersection.z = theLineStart.z + u * (theLineEnd.z - theLineStart.z);
+
+//       return thePoint.distance(myIntersection);
+       return Vector3D.distance(thePoint, myIntersection);
+   }
+
+   public static float distancePointLine(final Vector3D thePoint,
+                                         final Vector3D theLineStart,
+                                         final Vector3D theLineEnd) {
+       final float u = distancePointLineU(thePoint, theLineStart, theLineEnd);
+       final Vector3D myIntersection = new Vector3D();
+       myIntersection.x = theLineStart.x + u * (theLineEnd.x - theLineStart.x);
+       myIntersection.y = theLineStart.y + u * (theLineEnd.y - theLineStart.y);
+       myIntersection.z = theLineStart.z + u * (theLineEnd.z - theLineStart.z);
+
+//       return thePoint.distance(myIntersection);
+       return Vector3D.distance(thePoint, myIntersection);
+   }
+
+   public static float distancePointLineU(final Vector3D thePoint,
+                                          final Vector3D theLineStart,
+                                          final Vector3D theLineEnd) {
+//       final float myLineMagnitude = theLineStart.distance(theLineEnd);
+       final float myLineMagnitude = Vector3D.distance(theLineStart, theLineEnd);
+       final float u = (((thePoint.x - theLineStart.x) * (theLineEnd.x - theLineStart.x)) +
+               ((thePoint.y - theLineStart.y) * (theLineEnd.y - theLineStart.y)) +
+               ((thePoint.z - theLineStart.z) * (theLineEnd.z - theLineStart.z))) /
+               (myLineMagnitude * myLineMagnitude);
+
+       return u;
+   }
+   
+   
+   //TODO UN-TESTED!
+   /**
+    * http://local.wasp.uwa.edu.au/~pbourke/geometry/sphereline/raysphere.c
+      Calculate the intersection of a ray and a sphere
+      The line segment is defined from p1 to p2
+      The sphere is of radius r and centered at sc
+      There are potentially two points of intersection given by
+      p = p1 + mu1 (p2 - p1)
+      p = p1 + mu2 (p2 - p1)
+      Return FALSE if the ray doesn't intersect the sphere.
+    */
+   public static boolean RaySphere(Vector3D p1,
+                                   Vector3D p2,
+                                   Vector3D sc,
+                                   float r) {
+       float a, b, c;
+       float bb4ac;
+       Vector3D dp = new Vector3D();
+
+       dp.x = p2.x - p1.x;
+       dp.y = p2.y - p1.y;
+       dp.z = p2.z - p1.z;
+       a = dp.x * dp.x + dp.y * dp.y + dp.z * dp.z;
+       b = 2 * (dp.x * (p1.x - sc.x) + dp.y * (p1.y - sc.y) + dp.z * (p1.z - sc.z));
+       c = sc.x * sc.x + sc.y * sc.y + sc.z * sc.z;
+       c += p1.x * p1.x + p1.y * p1.y + p1.z * p1.z;
+       c -= 2 * (sc.x * p1.x + sc.y * p1.y + sc.z * p1.z);
+       c -= r * r;
+       bb4ac = b * b - 4 * a * c;
+       if (Math.abs(a) < EPSILON || bb4ac < 0) {
+           return false;
+       }
+
+       return true;
+   }
+
+   
+   
+   public static final boolean isPointInTriangle(final Vector3D v0,  final Vector3D v1,  final Vector3D v2, final Vector3D thePoint) {
+////	   Compute vectors
+//	   v0 = C - A
+//	   v1 = B - A
+//	   v2 = P - A
+	   Vector3D v00 = new Vector3D(v2);
+	   v00.subtractLocal(v0);
+
+	   Vector3D v01 = new Vector3D(v1);
+	   v01.subtractLocal(v0);
+
+	   Vector3D v02 = new Vector3D(thePoint);
+	   v02.subtractLocal(v0);
+	   
+	   //Compute dot products
+	   float dot00 = v00.dot(v00);
+	   float dot01 = v00.dot(v01);
+	   float dot02 = v00.dot(v02);
+	   float dot11 = v01.dot(v01);
+	   float dot12 = v01.dot(v02);
+
+	   //Compute barycentric coordinates
+	   float invDenom = 1 / (dot00 * dot11 - dot01 * dot01);
+	   float u = (dot11 * dot02 - dot01 * dot12) * invDenom;
+	   float v = (dot00 * dot12 - dot01 * dot02) * invDenom;
+
+	   //Check if point is in triangle
+	   return (u > 0) && (v > 0) && (u + v < 1);
+   }
+
+   
+}
+",5.462278000000001
+python-f02f128b48141b23a1e4d758db447e67fae33df795328e6fb8cae9c38a761bfe,Python,15.248352,"""""""
+Redis Backends
+------------------
+
+Provides backends for talking to `Redis <http://redis.io>`_.
+
+""""""
+
+from __future__ import absolute_import
+from dogpile.cache.api import CacheBackend, NO_VALUE
+from dogpile.cache.compat import pickle
+import random
+import time
+
+redis = None
+
+__all__ = 'RedisBackend', 'RedisLock'
+
+class RedisBackend(CacheBackend):
+    """"""A `Redis <http://redis.io/>`_ backend, using the
+    `redis-py <http://pypi.python.org/pypi/redis/>`_ backend.
+
+    Example configuration::
+
+        from dogpile.cache import make_region
+
+        region = make_region().configure(
+            'dogpile.cache.redis',
+            arguments = {
+                'host': 'localhost',
+                'port': 6379,
+                'db': 0,
+                'redis_expiration_time': 60*60*2,   # 2 hours
+                'distributed_lock':True
+                }
+        )
+
+    Arguments accepted in the arguments dictionary:
+
+    :param url: string. If provided, will override separate host/port/db
+     params.  The format is that accepted by ``StrictRedis.from_url()``.
+
+     .. versionadded:: 0.4.1
+
+    :param host: string, default is ``localhost``.
+
+    :param password: string, default is no password.
+
+     .. versionadded:: 0.4.1
+
+    :param port: integer, default is ``6379``.
+
+    :param db: integer, default is ``0``.
+
+    :param redis_expiration_time: integer, number of seconds after setting
+     a value that Redis should expire it.  This should be larger than dogpile's
+     cache expiration.  By default no expiration is set.
+
+    :param distributed_lock: boolean, when True, will use a
+     redis-lock as the dogpile lock (see :class:`.RedisLock`).
+     Use this when multiple
+     processes will be talking to the same redis instance.
+     When left at False, dogpile will coordinate on a regular
+     threading mutex.
+
+    """"""
+
+    def __init__(self, arguments):
+        self._imports()
+        self.url = arguments.pop('url', None)
+        self.host = arguments.pop('host', 'localhost')
+        self.password = arguments.pop('password', None)
+        self.port = arguments.pop('port', 6379)
+        self.db = arguments.pop('db', 0)
+        self.distributed_lock = arguments.get('distributed_lock', False)
+        self.redis_expiration_time = arguments.pop('redis_expiration_time', 0)
+        self.client = self._create_client()
+
+    def _imports(self):
+        # defer imports until backend is used
+        global redis
+        import redis
+
+    def _create_client(self):
+        if self.url is not None:
+            return redis.StrictRedis.from_url(url=self.url)
+        else:
+            return redis.StrictRedis(host=self.host, password=self.password,
+                                        port=self.port, db=self.db)
+
+    def get_mutex(self, key):
+        if self.distributed_lock:
+            return RedisLock(lambda: self.client, key)
+        else:
+            return None
+
+    def get(self, key):
+        value = self.client.get(key)
+        if value is None:
+            return NO_VALUE
+        return pickle.loads(value)
+
+    def set(self, key, value):
+        if self.redis_expiration_time:
+            self.client.setex(key, self.redis_expiration_time,
+                    pickle.dumps(value))
+        else:
+            self.client.set(key, pickle.dumps(value))
+
+    def delete(self, key):
+        self.client.delete(key)
+
+class RedisLock(object):
+    """"""Simple distributed lock using Redis.
+
+    This is an adaptation of the memcached lock featured at
+    http://amix.dk/blog/post/19386
+
+    """"""
+    def __init__(self, client_fn, key):
+        self.client_fn = client_fn
+        self.key = ""_lock"" + key
+
+    def acquire(self, wait=True):
+        client = self.client_fn()
+        i = 0
+        while True:
+            if client.setnx(self.key, 1):
+                return True
+            elif not wait:
+                return False
+            else:
+                sleep_time = (((i + 1) * random.random()) + 2 ** i) / 2.5
+                time.sleep(sleep_time)
+            if i < 15:
+                i += 1
+
+    def release(self):
+        client = self.client_fn()
+        client.delete(self.key)
+
+
+",5.462278000000001
+python-59c60d7d083c72701ad25ec5a6ee45e805d43634b5d46362a743a0da387b323f,Python,7.790575,"#!/usr/bin/env python
+# -*- Mode:Python; indent-tabs-mode:nil; tab-width:4 -*-
+#-------------------------------------------------------------------
+# tarfile.py
+#
+# Module for reading and writing .tar and tar.gz files.
+#
+# Needs at least Python version 2.2.
+#
+# Please consult the html documentation in this distribution
+# for further details on how to use tarfile.
+#
+#-------------------------------------------------------------------
+# Copyright (C) 2002 Lars Gustabel <lars@gustaebel.de>
+# All rights reserved.
+#
+# Permission  is  hereby granted,  free  of charge,  to  any person
+# obtaining a  copy of  this software  and associated documentation
+# files  (the  ""Software""),  to   deal  in  the  Software   without
+# restriction,  including  without limitation  the  rights to  use,
+# copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies  of  the  Software,  and to  permit  persons  to  whom the
+# Software  is  furnished  to  do  so,  subject  to  the  following
+# conditions:
+#
+# The above copyright  notice and this  permission notice shall  be
+# included in all copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED ""AS  IS"", WITHOUT WARRANTY OF ANY  KIND,
+# EXPRESS OR IMPLIED, INCLUDING  BUT NOT LIMITED TO  THE WARRANTIES
+# OF  MERCHANTABILITY,  FITNESS   FOR  A  PARTICULAR   PURPOSE  AND
+# NONINFRINGEMENT.  IN  NO  EVENT SHALL  THE  AUTHORS  OR COPYRIGHT
+# HOLDERS  BE LIABLE  FOR ANY  CLAIM, DAMAGES  OR OTHER  LIABILITY,
+# WHETHER  IN AN  ACTION OF  CONTRACT, TORT  OR OTHERWISE,  ARISING
+# FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+# OTHER DEALINGS IN THE SOFTWARE.
+#
+""""""Read from and write to tar format archives.
+""""""
+
+__version__ = ""$Revision: 1.8 $""
+# $Source: /sources/duplicity/duplicity/duplicity/tarfile.py,v $
+
+version     = ""0.4.9""
+__author__  = ""Lars Gustabel (lars@gustaebel.de)""
+__date__    = ""$Date: 2008/11/16 18:48:15 $""
+__cvsid__   = ""$Id: tarfile.py,v 1.8 2008/11/16 18:48:15 loafman Exp $""
+__credits__ = ""Gustavo Niemeyer for his support, "" \
+              ""Detlef Lannert for some early contributions""
+
+#---------
+# Imports
+#---------
+import sys
+import os
+import __builtin__
+import shutil
+import stat
+import errno
+import time
+
+try:
+    import grp, pwd
+except ImportError:
+    grp = pwd = None
+# These are used later to cache user and group names and ids
+gname_dict = uname_dict = uid_dict = gid_dict = None
+
+# We won't need this anymore in Python 2.3
+#
+# We import the _tarfile extension, that contains
+# some useful functions to handle devices and symlinks.
+# We inject them into os module, as if we were under 2.3.
+#
+try:
+    import _tarfile
+    if _tarfile.mknod is None:
+        _tarfile = None
+except ImportError:
+    _tarfile = None
+if _tarfile and not hasattr(os, ""mknod""):
+    os.mknod = _tarfile.mknod
+if _tarfile and not hasattr(os, ""major""):
+    os.major = _tarfile.major
+if _tarfile and not hasattr(os, ""minor""):
+    os.minor = _tarfile.minor
+if _tarfile and not hasattr(os, ""makedev""):
+    os.makedev = _tarfile.makedev
+if _tarfile and not hasattr(os, ""lchown""):
+    os.lchown = _tarfile.lchown
+
+# XXX remove for release (2.3)
+if sys.version_info[:2] < (2,3):
+    True  = 1
+    False = 0
+
+#---------------------------------------------------------
+# GNUtar constants
+#---------------------------------------------------------
+BLOCKSIZE  = 512                # length of processing blocks
+RECORDSIZE = BLOCKSIZE * 20     # length of records
+MAGIC      = ""ustar""            # magic tar string
+VERSION    = ""00""               # version number
+
+LENGTH_NAME = 100               # maximal length of a filename
+LENGTH_LINK = 100               # maximal length of a linkname
+
+REGTYPE  = ""0""                  # regular file
+AREGTYPE = ""\0""                 # regular file
+LNKTYPE  = ""1""                  # link (inside tarfile)
+SYMTYPE  = ""2""                  # symbolic link
+CHRTYPE  = ""3""                  # character special device
+BLKTYPE  = ""4""                  # block special device
+DIRTYPE  = ""5""                  # directory
+FIFOTYPE = ""6""                  # fifo special device
+CONTTYPE = ""7""                  # contiguous file
+
+GNUTYPE_LONGNAME = ""L""          # GNU tar extension for longnames
+GNUTYPE_LONGLINK = ""K""          # GNU tar extension for longlink
+GNUTYPE_SPARSE   = ""S""          # GNU tar extension for sparse file
+
+#---------------------------------------------------------
+# tarfile constants
+#---------------------------------------------------------
+SUPPORTED_TYPES = (REGTYPE, AREGTYPE, LNKTYPE,  # file types that tarfile
+                   SYMTYPE, DIRTYPE, FIFOTYPE,  # can cope with.
+                   CONTTYPE, GNUTYPE_LONGNAME,
+                   GNUTYPE_LONGLINK, GNUTYPE_SPARSE,
+                   CHRTYPE, BLKTYPE)
+
+REGULAR_TYPES = (REGTYPE, AREGTYPE,             # file types that somehow
+                 CONTTYPE, GNUTYPE_SPARSE)      # represent regular files
+
+#---------------------------------------------------------
+# Bits used in the mode field, values in octal.
+#---------------------------------------------------------
+S_IFLNK = 0120000        # symbolic link
+S_IFREG = 0100000        # regular file
+S_IFBLK = 0060000        # block device
+S_IFDIR = 0040000        # directory
+S_IFCHR = 0020000        # character device
+S_IFIFO = 0010000        # fifo
+
+TSUID   = 04000          # set UID on execution
+TSGID   = 02000          # set GID on execution
+TSVTX   = 01000          # reserved
+
+TUREAD  = 00400          # read by owner
+TUWRITE = 00200          # write by owner
+TUEXEC  = 00100          # execute/search by owner
+TGREAD  = 00040          # read by group
+TGWRITE = 00020          # write by group
+TGEXEC  = 00010          # execute/search by group
+TOREAD  = 00004          # read by other
+TOWRITE = 00002          # write by other
+TOEXEC  = 00001          # execute/search by other
+
+#---------------------------------------------------------
+# Some useful functions
+#---------------------------------------------------------
+def nts(s):
+    """"""Convert a null-terminated string buffer to a python string.
+    """"""
+    return s.split(""\0"", 1)[0]
+
+def calc_chksum(buf):
+    """"""Calculate the checksum for a member's header. It's a simple addition
+       of all bytes, treating the chksum field as if filled with spaces.
+       buf is a 512 byte long string buffer which holds the header.
+    """"""
+    chk = 256                           # chksum field is treated as blanks,
+                                        # so the initial value is 8 * ord("" "")
+    for c in buf[:148]: chk += ord(c)   # sum up all bytes before chksum
+    for c in buf[156:]: chk += ord(c)   # sum up all bytes after chksum
+    return chk
+
+def copyfileobj(src, dst, length=None):
+    """"""Copy length bytes from fileobj src to fileobj dst.
+       If length is None, copy the entire content.
+    """"""
+    if length == 0:
+        return
+    if length is None:
+        shutil.copyfileobj(src, dst)
+        return
+
+    BUFSIZE = 16 * 1024
+    blocks, remainder = divmod(length, BUFSIZE)
+    for b in range(blocks): #@UnusedVariable
+        buf = src.read(BUFSIZE)
+        if len(buf) < BUFSIZE:
+            raise IOError, ""end of file reached""
+        dst.write(buf)
+
+    if remainder != 0:
+        buf = src.read(remainder)
+        if len(buf) < remainder:
+            raise IOError, ""end of file reached""
+        dst.write(buf)
+    return
+
+filemode_table = (
+    (S_IFLNK, ""l"",
+     S_IFREG, ""-"",
+     S_IFBLK, ""b"",
+     S_IFDIR, ""d"",
+     S_IFCHR, ""c"",
+     S_IFIFO, ""p""),
+    (TUREAD,  ""r""),
+    (TUWRITE, ""w""),
+    (TUEXEC,  ""x"", TSUID, ""S"", TUEXEC|TSUID, ""s""),
+    (TGREAD,  ""r""),
+    (TGWRITE, ""w""),
+    (TGEXEC,  ""x"", TSGID, ""S"", TGEXEC|TSGID, ""s""),
+    (TOREAD,  ""r""),
+    (TOWRITE, ""w""),
+    (TOEXEC,  ""x"", TSVTX, ""T"", TOEXEC|TSVTX, ""t""))
+
+def filemode(mode):
+    """"""Convert a file's mode to a string of the form
+       -rwxrwxrwx.
+       Used by TarFile.list()
+    """"""
+    s = """"
+    for t in filemode_table:
+        while 1:
+            if mode & t[0] == t[0]:
+                s += t[1]
+            elif len(t) > 2:
+                t = t[2:]
+                continue
+            else:
+                s += ""-""
+            break
+    return s
+
+if os.sep != ""/"":
+    normpath = lambda path: os.path.normpath(path).replace(os.sep, ""/"")
+else:
+    normpath = os.path.normpath
+
+class TarError(Exception):
+    """"""Internally used exception""""""
+    pass
+
+#--------------------
+# exported functions
+#--------------------
+def open(name, mode=""r"", fileobj=None):
+    """"""Open (uncompressed) tar archive name for reading, writing
+       or appending.
+    """"""
+    return TarFile(name, mode, fileobj)
+
+def gzopen(gzname, gzmode=""r"", compresslevel=9, fileobj=None):
+    """"""Open gzip compressed tar archive name for reading or writing.
+       Appending is not allowed.
+    """"""
+    if gzmode == ""a"":
+        raise ValueError, ""Appending to gzipped archive is not allowed""
+    import gzip
+    pre, ext = os.path.splitext(gzname)
+    pre = os.path.basename(pre)
+    if ext == "".tgz"":
+        ext = "".tar""
+    if ext == "".gz"":
+        ext = """"
+    tarname = pre + ext
+    mode = gzmode
+    if ""b"" not in gzmode:
+        gzmode += ""b""
+    if mode[0:1] == ""w"":
+        if not fileobj:
+            fileobj = __builtin__.file(gzname, gzmode)
+        t = TarFile(tarname, mode, gzip.GzipFile(tarname, gzmode,
+                                                 compresslevel, fileobj))
+    else:
+        t = TarFile(tarname, mode, gzip.open(gzname, gzmode, compresslevel))
+    t._extfileobj = 0
+    return t
+
+def is_tarfile(name):
+    """"""Return True if name points to a tar archive that we
+       are able to handle, else return False.
+    """"""
+
+    buftoinfo = TarFile.__dict__[""_buftoinfo""]
+    try:
+        buf = __builtin__.open(name, ""rb"").read(BLOCKSIZE)
+        buftoinfo(None, buf)
+        return True
+    except (ValueError, ImportError):
+        pass
+    try:
+        import gzip
+        buf = gzip.open(name, ""rb"").read(BLOCKSIZE)
+        buftoinfo(None, buf)
+        return True
+    except (IOError, ValueError, ImportError):
+        pass
+    return False
+
+#------------------
+# Exported Classes
+#------------------
+class TarInfo:
+    """"""Informational class which holds the details about an
+       archive member given by a tar header block.
+       TarInfo instances are returned by TarFile.getmember() and
+       TarFile.getmembers() and are usually created internally.
+       If you want to create a TarInfo instance from the outside,
+       you should use TarFile.gettarinfo() if the file already exists,
+       or you can instanciate the class yourself.
+    """"""
+
+    def __init__(self, name=""""):
+        """"""Construct a TarInfo instance. name is the optional name
+           of the member.
+        """"""
+
+        self.name     = name       # member name (dirnames must end with '/')
+        self.mode     = 0100666    # file permissions
+        self.uid      = 0          # user id
+        self.gid      = 0          # group id
+        self.size     = 0          # file size
+        self.mtime    = 0          # modification time
+        self.chksum   = 0          # header checksum
+        self.type     = REGTYPE    # member type
+        self.linkname = """"         # link name
+        self.uname    = ""user""     # user name
+        self.gname    = ""group""    # group name
+        self.devmajor = 0          #-
+        self.devminor = 0          #-for use with CHRTYPE and BLKTYPE
+        self.prefix   = """"         # prefix, holding information
+#                                  # about sparse files
+
+        self.offset   = 0          # the tar header starts here
+        self.offset_data = 0       # the optional file's data starts here
+
+    def init_from_stat(self, statres):
+        """"""Initialize various attributes from statobj (these are
+        returned by os.stat() and related functions.  Return none on error""""""
+        stmd = statres.st_mode
+        if stat.S_ISREG(stmd): type = REGTYPE
+        elif stat.S_ISDIR(stmd):
+            type = DIRTYPE
+            if self.name[-1:] != ""/"": self.name += ""/""
+        elif stat.S_ISFIFO(stmd): type = FIFOTYPE
+        elif stat.S_ISLNK(stmd): type = SYMTYPE
+        elif stat.S_ISCHR(stmd): type = CHRTYPE
+        elif stat.S_ISBLK(stmd): type = BLKTYPE
+        else: return None
+
+        # Fill the TarInfo instance with all
+        # information we can get.
+        self.mode  = stat.S_IMODE(stmd)
+        self.uid   = statres.st_uid
+        self.gid   = statres.st_gid
+        self.size  = statres.st_size
+        self.mtime = statres.st_mtime
+        self.type  = type
+        if pwd:
+            try: self.uname = uid2uname(self.uid)
+            except KeyError: pass
+        if grp:
+            try: self.gname = gid2gname(self.gid)
+            except KeyError: pass
+
+        if type in (CHRTYPE, BLKTYPE):
+            if hasattr(os, ""major"") and hasattr(os, ""minor""):
+                self.devmajor = os.major(statres.st_rdev)
+                self.devminor = os.minor(statres.st_rdev)
+        return 1
+
+    def set_arcname(self, name):
+        """"""Set the name of the member in the archive.  Backward
+        slashes are converted to forward slashes, Absolute paths are
+        turned to relative paths.
+        """"""
+        arcname = normpath(name)
+        drv, arcname = os.path.splitdrive(arcname) #@UnusedVariable
+        while arcname[0:1] == ""/"":
+            arcname = arcname[1:]
+        self.name = arcname
+
+    def getheader(self):
+        """"""Return a tar header block as a 512 byte string.
+        """"""
+        if self.uid > 2097151 or self.uid < 0:
+            sys.stderr.write(""uid %i of file %s not in range. Setting uid to 60001\n"" % (self.uid,self.name))
+            self.uid = 60001
+        if self.gid > 2097151 or self.gid < 0:
+            sys.stderr.write(""gid %i of file %s not in range. Setting gid to 60001\n"" % (self.gid, self.name))
+            self.gid = 60001
+        # The following code was contributed by Detlef Lannert.
+        parts = []
+        for value, fieldsize in (
+                (self.name, 100),
+                (""%07o"" % self.mode, 8),
+                (""%07o"" % self.uid, 8),
+                (""%07o"" % self.gid, 8),
+                (""%011o"" % self.size, 12),
+                (""%011o"" % self.mtime, 12),
+                (""        "", 8),
+                (self.type, 1),
+                (self.linkname, 100),
+                (MAGIC, 6),
+                (VERSION, 2),
+                (self.uname, 32),
+                (self.gname, 32),
+                (""%07o"" % self.devmajor, 8),
+                (""%07o"" % self.devminor, 8),
+                (self.prefix, 155)
+                ):
+            l = len(value)
+            parts.append(value + (fieldsize - l) * ""\0"")
+
+        buf = """".join(parts)
+        chksum = calc_chksum(buf)
+        buf = buf[:148] + ""%06o\0"" % chksum + buf[155:]
+        buf += (512 - len(buf)) * ""\0""
+        self.buf = buf
+        return buf
+
+    def isreg(self):
+        return self.type in REGULAR_TYPES
+    def isfile(self):
+        return self.isreg()
+    def isdir(self):
+        return self.type == DIRTYPE
+    def issym(self):
+        return self.type == SYMTYPE
+    def islnk(self):
+        return self.type == LNKTYPE
+    def ischr(self):
+        return self.type == CHRTYPE
+    def isblk(self):
+        return self.type == BLKTYPE
+    def isfifo(self):
+        return self.type == FIFOTYPE
+    def issparse(self):
+        return self.type == GNUTYPE_SPARSE
+    def isdev(self):
+        return self.type in (CHRTYPE, BLKTYPE, FIFOTYPE)
+# class TarInfo
+
+
+class TarFile:
+    """"""Class representing a TAR archive file on disk.
+    """"""
+    debug = 0                   # May be set from 0 (no msgs) to 3 (all msgs)
+
+    dereference = False         # If true, add content of linked file to the
+                                # tar file, else the link.
+
+    ignore_zeros = False        # If true, skips empty or invalid blocks and
+                                # continues processing.
+
+    errorlevel = 0              # If 0, fatal errors only appear in debug
+                                # messages (if debug >= 0). If > 0, errors
+                                # are passed to the caller as exceptions.
+
+    def __init__(self, name=None, mode=""r"", fileobj=None):
+        self.name = name
+
+        if len(mode) > 1 or mode not in ""raw"":
+            raise ValueError, ""mode must be either 'r', 'a' or 'w', "" \
+                                ""not '%s'"" % mode
+        self._mode = mode
+        self.mode = {""r"": ""rb"", ""a"": ""r+b"", ""w"": ""wb""}[mode]
+
+        if not fileobj:
+            fileobj = __builtin__.file(self.name, self.mode)
+            self._extfileobj = 0
+        else:
+            if self.name is None and hasattr(fileobj, ""name""):
+                self.name = fileobj.name
+            if hasattr(fileobj, ""mode""):
+                self.mode = fileobj.mode
+            self._extfileobj = 1
+        self.fileobj = fileobj
+
+        self.init_datastructures()
+
+        if self._mode == ""a"":
+            self.fileobj.seek(0)
+            self._load()
+
+    def init_datastructures(self):
+        # Init datastructures
+        #self.members     = []       # list of members as TarInfo instances
+        #self.membernames = []       # names of members
+        #self.chunks      = [0]      # chunk cache
+        self._loaded     = 0        # flag if all members have been read
+        self.offset      = 0l       # current position in the archive file
+        self.inodes      = {}       # dictionary caching the inodes of
+                                    # archive members already added
+        self.next_chunk = 0 # offset of next tarinfo, used when reading
+
+    def close(self):
+        """"""Close the TarFile instance and do some cleanup.
+        """"""
+        if self.fileobj:
+            if self._mode in ""aw"":
+                # fill up the end with zero-blocks
+                # (like option -b20 for tar does)
+                blocks, remainder = divmod(self.offset, RECORDSIZE) #@UnusedVariable
+                if remainder > 0:
+                    self.fileobj.write(""\0"" * (RECORDSIZE - remainder))
+
+            if not self._extfileobj:
+                self.fileobj.close()
+            self.fileobj = None
+
+    def throwaway_until(self, position):
+        """"""Read data, throwing it away until we get to position""""""
+        bufsize = 16 * 1024
+        bytes_to_read = position - self.offset
+        assert bytes_to_read >= 0
+        while bytes_to_read >= bufsize:
+            self.fileobj.read(bufsize)
+            bytes_to_read -= bufsize
+        self.fileobj.read(bytes_to_read)
+        self.offset = position
+
+    def next(self):
+        """"""Return the next member from the archive.
+           Return None if the end is reached.
+           Can be used in a while statement, is used
+           for Iteration (see __iter__()) and internally.
+        """"""
+        if not self.fileobj:
+            raise ValueError, ""I/O operation on closed file""
+        if self._mode not in ""ra"":
+            raise ValueError, ""reading from a write-mode file""
+
+        # Read the next block.
+        # self.fileobj.seek(self.chunks[-1])
+        #self.fileobj.seek(self.next_chunk)
+        #self.offset = self.next_chunk
+        self.throwaway_until(self.next_chunk)
+        while 1:
+            buf = self.fileobj.read(BLOCKSIZE)
+            if not buf:
+                return None
+            try:
+                tarinfo = self._buftoinfo(buf)
+            except ValueError:
+                if self.ignore_zeros:
+                    if buf.count(""\0"") == BLOCKSIZE:
+                        adj = ""empty""
+                    else:
+                        adj = ""invalid""
+                    self._dbg(2, ""0x%X: %s block\n"" % (self.offset, adj))
+                    self.offset += BLOCKSIZE
+                    continue
+                else:
+                    return None
+            break
+
+        # If the TarInfo instance contains a GNUTYPE longname or longlink
+        # statement, we must process this first.
+        if tarinfo.type in (GNUTYPE_LONGLINK, GNUTYPE_LONGNAME):
+            tarinfo = self._proc_gnulong(tarinfo, tarinfo.type)
+            if not tarinfo:
+                return None
+
+        if tarinfo.issparse():
+            assert 0, ""Sparse file support turned off""
+            # Sparse files need some care,
+            # due to the possible extra headers.
+            tarinfo.offset = self.offset
+            self.offset += BLOCKSIZE
+            origsize = self._proc_sparse(tarinfo)
+            tarinfo.offset_data = self.offset
+            blocks, remainder = divmod(tarinfo.size, BLOCKSIZE)
+            if remainder:
+                blocks += 1
+            self.offset += blocks * BLOCKSIZE
+            tarinfo.size = origsize
+        else:
+            tarinfo.offset = self.offset
+            self.offset += BLOCKSIZE
+            tarinfo.offset_data = self.offset
+            if tarinfo.isreg():
+                ## Skip the following data blocks.
+                blocks, remainder = divmod(tarinfo.size, BLOCKSIZE)
+                if remainder:
+                    blocks += 1
+                self.next_chunk = self.offset + (blocks * BLOCKSIZE)
+            else: self.next_chunk = self.offset
+
+        #self.members.append(tarinfo)  These use too much memory
+        #self.membernames.append(tarinfo.name)
+        #self.chunks.append(self.offset)
+        return tarinfo
+
+    def getmember(self, name):
+        """"""Return a TarInfo instance for member name.
+        """"""
+        if name not in self.membernames and not self._loaded:
+            self._load()
+        if name not in self.membernames:
+            raise KeyError, ""filename `%s' not found in tar archive"" % name
+        return self._getmember(name)
+
+    def getinfo(self, name):
+        """"""Return a TarInfo instance for member name.
+           This method will be deprecated in 0.6,
+           use getmember() instead.
+        """"""
+        # XXX kick this out in 0.6
+        import warnings
+        warnings.warn(""use getmember() instead"", DeprecationWarning)
+        return self.getmember(name)
+
+    def getmembers(self):
+        """"""Return a list of all members in the archive
+           (as TarInfo instances).
+        """"""
+        if not self._loaded:    # if we want to obtain a list of
+            self._load()        # all members, we first have to
+                                # scan the whole archive.
+        return self.members
+
+    def getnames(self):
+        """"""Return a list of names of all members in the
+           archive.
+        """"""
+        if not self._loaded:
+            self._load()
+        return self.membernames
+
+    def gettarinfo(self, name, arcname=None):
+        """"""Create a TarInfo instance from an existing file.
+           Optional arcname defines the name under which the file
+           shall be stored in the archive.
+        """"""
+        # Now, fill the TarInfo instance with
+        # information specific for the file.
+        tarinfo = TarInfo()
+
+        if arcname is None: tarinfo.set_arcname(name)
+        else: tarinfo.set_arcname(arcname)
+
+        # Use os.stat or os.lstat, depending on platform
+        # and if symlinks shall be resolved.
+        if hasattr(os, ""lstat"") and not self.dereference:
+            statres = os.lstat(name)
+        else:
+            statres = os.stat(name)
+
+        if not tarinfo.init_from_stat(statres): return None
+
+        if tarinfo.type == REGTYPE:
+            inode = (statres.st_ino, statres.st_dev, statres.st_mtime)
+            if inode in self.inodes.keys() and not self.dereference:
+                # Is it a hardlink to an already
+                # archived file?
+                tarinfo.type = LNKTYPE
+                tarinfo.linkname = self.inodes[inode]
+            else:
+                # The inode is added only if its valid.
+                # For win32 it is always 0.
+                if inode[0]: self.inodes[inode] = tarinfo.name
+        elif tarinfo.type == SYMTYPE:
+            tarinfo.linkname = os.readlink(name)
+            tarinfo.size = 0
+
+        return tarinfo
+
+    def list(self, verbose=1):
+        """"""Print a formatted listing of the archive's
+           contents to stdout.
+        """"""
+        for tarinfo in self:
+            if verbose:
+                print filemode(tarinfo.mode),
+                print tarinfo.uname + ""/"" + tarinfo.gname,
+                if tarinfo.ischr() or tarinfo.isblk():
+                    print ""%10s"" % (str(tarinfo.devmajor) + "","" + str(tarinfo.devminor)),
+                else:
+                    print ""%10d"" % tarinfo.size,
+                print ""%d-%02d-%02d %02d:%02d:%02d"" \
+                      % time.gmtime(tarinfo.mtime)[:6],
+
+            print tarinfo.name,
+
+            if verbose:
+                if tarinfo.issym():
+                    print ""->"", tarinfo.linkname,
+                if tarinfo.islnk():
+                    print ""link to"", tarinfo.linkname,
+            print
+
+    def add(self, name, arcname=None, recursive=1):
+        """"""Add a file or a directory to the archive.
+           Directory addition is recursive by default.
+        """"""
+        if not self.fileobj:
+            raise ValueError, ""I/O operation on closed file""
+        if self._mode == ""r"":
+            raise ValueError, ""writing to a read-mode file""
+
+        if arcname is None:
+            arcname = name
+
+        # Skip if somebody tries to archive the archive...
+        if os.path.abspath(name) == os.path.abspath(self.name):
+            self._dbg(2, ""tarfile: Skipped `%s'\n"" % name)
+            return
+
+        # Special case: The user wants to add the current
+        # working directory.
+        if name == ""."":
+            if recursive:
+                if arcname == ""."":
+                    arcname = """"
+                for f in os.listdir("".""):
+                    self.add(f, os.path.join(arcname, f))
+            return
+
+        self._dbg(1, ""%s\n"" % name)
+
+        # Create a TarInfo instance from the file.
+        tarinfo = self.gettarinfo(name, arcname)
+
+        if tarinfo is None:
+            self._dbg(1, ""tarfile: Unsupported type `%s'\n"" % name)
+
+
+        # Append the tar header and data to the archive.
+        if tarinfo.isreg():
+            f = __builtin__.file(name, ""rb"")
+            self.addfile(tarinfo, fileobj = f)
+            f.close()
+
+        if tarinfo.type in (LNKTYPE, SYMTYPE, FIFOTYPE, CHRTYPE, BLKTYPE):
+            tarinfo.size = 0l
+            self.addfile(tarinfo)
+
+        if tarinfo.isdir():
+            self.addfile(tarinfo)
+            if recursive:
+                for f in os.listdir(name):
+                    self.add(os.path.join(name, f), os.path.join(arcname, f))
+
+    def addfile(self, tarinfo, fileobj=None):
+        """"""Add the content of fileobj to the tarfile.
+           The amount of bytes to read is determined by
+           the size attribute in the tarinfo instance.
+        """"""
+        if not self.fileobj:
+            raise ValueError, ""I/O operation on closed file""
+        if self._mode == ""r"":
+            raise ValueError, ""writing to a read-mode file""
+
+        # XXX What was this good for again?
+        #try:
+        #    self.fileobj.seek(self.chunks[-1])
+        #except IOError:
+        #    pass
+
+        full_headers = self._get_full_headers(tarinfo)
+        self.fileobj.write(full_headers)
+        assert len(full_headers) % BLOCKSIZE == 0
+        self.offset += len(full_headers)
+
+        # If there's data to follow, append it.
+        if fileobj is not None:
+            copyfileobj(fileobj, self.fileobj, tarinfo.size)
+            blocks, remainder = divmod(tarinfo.size, BLOCKSIZE)
+            if remainder > 0:
+                self.fileobj.write(""\0"" * (BLOCKSIZE - remainder))
+                blocks += 1
+            self.offset += blocks * BLOCKSIZE
+
+        #self.members.append(tarinfo)  #These take up too much memory
+        #self.membernames.append(tarinfo.name)
+        #self.chunks.append(self.offset)
+
+    def _get_full_headers(self, tarinfo):
+        """"""Return string containing headers around tarinfo, including gnulongs
+        """"""
+        buf = """"
+        # Now we must check if the strings for filename
+        # and linkname fit into the posix header.
+        # (99 chars + ""\0"" for each)
+        # If not, we must create GNU extension headers.
+        # If both filename and linkname are too long,
+        # the longlink is first to be written out.
+        if len(tarinfo.linkname) >= LENGTH_LINK - 1:
+            buf += self._return_gnulong(tarinfo.linkname, GNUTYPE_LONGLINK)
+            tarinfo.linkname = tarinfo.linkname[:LENGTH_LINK -1]
+        if len(tarinfo.name) >= LENGTH_NAME - 1:
+            buf += self._return_gnulong(tarinfo.name, GNUTYPE_LONGNAME)
+            tarinfo.name = tarinfo.name[:LENGTH_NAME - 1]
+        return buf + tarinfo.getheader()
+
+#    def untar(self, path):
+#        """"""Untar the whole archive to path.
+#        """"""
+#        later = []
+#        for tarinfo in self:
+#            if tarinfo.isdir():
+#                later.append(tarinfo)
+#            self.extract(tarinfo, path)
+#        for tarinfo in later:
+#            self._utime(tarinfo, os.path.join(path, tarinfo.name))
+
+    def extractfile(self, member):
+        """"""Extract member from the archive and return a file-like
+           object. member may be a name or a TarInfo instance.
+        """"""
+        if not self.fileobj:
+            raise ValueError, ""I/O operation on closed file""
+        if self._mode != ""r"":
+            raise ValueError, ""reading from a write-mode file""
+
+        if isinstance(member, TarInfo):
+            tarinfo = member
+        else:
+            tarinfo = self.getmember(member)
+
+        if tarinfo.isreg() or tarinfo.type not in SUPPORTED_TYPES:
+            return _FileObject(self, tarinfo)
+        elif tarinfo.islnk() or tarinfo.issym():
+            return self.extractfile(self._getmember(tarinfo.linkname, tarinfo))
+        else:
+            return None
+
+    def extract(self, member, path=""""):
+        """"""Extract member from the archive and write it to
+           current working directory using its full pathname.
+           If optional path is given, it is attached before the
+           pathname.
+           member may be a name or a TarInfo instance.
+        """"""
+        if not self.fileobj:
+            raise ValueError, ""I/O operation on closed file""
+        if self._mode != ""r"":
+            raise ValueError, ""reading from a write-mode file""
+
+        if isinstance(member, TarInfo):
+            tarinfo = member
+        else:
+            tarinfo = self.getmember(member)
+
+        self._dbg(1, tarinfo.name)
+        try:
+            self._extract_member(tarinfo, os.path.join(path, tarinfo.name))
+        except EnvironmentError, e:
+            if self.errorlevel > 0:
+                raise
+            else:
+                self._dbg(1, ""\ntarfile: %s `%s'"" % (e.strerror, e.filename))
+        except TarError, e:
+            if self.errorlevel > 1:
+                raise
+            else:
+                self._dbg(1, ""\ntarfile: %s"" % e)
+        self._dbg(1, ""\n"")
+
+    def _extract_member(self, tarinfo, targetpath):
+        """"""Extract the TarInfo instance tarinfo to a physical
+           file called targetpath.
+        """"""
+        # Fetch the TarInfo instance for the given name
+        # and build the destination pathname, replacing
+        # forward slashes to platform specific separators.
+        if targetpath[-1:] == ""/"":
+            targetpath = targetpath[:-1]
+        targetpath = os.path.normpath(targetpath)
+
+        # Create all upper directories.
+        upperdirs = os.path.dirname(targetpath)
+        if upperdirs and not os.path.exists(upperdirs):
+            ti = TarInfo()
+            ti.name  = """"
+            ti.type  = DIRTYPE
+            ti.mode  = 0777
+            ti.mtime = tarinfo.mtime
+            ti.uid   = tarinfo.uid
+            ti.gid   = tarinfo.gid
+            ti.uname = tarinfo.uname
+            ti.gname = tarinfo.gname
+            for d in os.path.split(os.path.splitdrive(upperdirs)[1]):
+                ti.name = os.path.join(ti.name, d)
+                self._extract_member(ti, ti.name)
+
+        if tarinfo.isreg():
+            self._makefile(tarinfo, targetpath)
+        elif tarinfo.isdir():
+            self._makedir(tarinfo, targetpath)
+        elif tarinfo.isfifo():
+            self._makefifo(tarinfo, targetpath)
+        elif tarinfo.ischr() or tarinfo.isblk():
+            self._makedev(tarinfo, targetpath)
+        elif tarinfo.islnk() or tarinfo.issym():
+            self._makelink(tarinfo, targetpath)
+        else:
+            self._makefile(tarinfo, targetpath)
+            if tarinfo.type not in SUPPORTED_TYPES:
+                self._dbg(1, ""\ntarfile: Unknown file type '%s', "" \
+                             ""extracted as regular file."" % tarinfo.type)
+
+        if not tarinfo.issym():
+            self._chown(tarinfo, targetpath)
+            self._chmod(tarinfo, targetpath)
+            if not tarinfo.isdir():
+                self._utime(tarinfo, targetpath)
+
+    def _makedir(self, tarinfo, targetpath):
+        """"""Make a directory called targetpath out of tarinfo.
+        """"""
+        try:
+            os.mkdir(targetpath)
+        except EnvironmentError, e:
+            if e.errno != errno.EEXIST:
+                raise
+
+    def _makefile(self, tarinfo, targetpath):
+        """"""Make a file called targetpath out of tarinfo.
+        """"""
+        source = self.extractfile(tarinfo)
+        target = __builtin__.file(targetpath, ""wb"")
+        copyfileobj(source, target)
+        source.close()
+        target.close()
+
+    def _makefifo(self, tarinfo, targetpath):
+        """"""Make a fifo called targetpath out of tarinfo.
+        """"""
+        if hasattr(os, ""mkfifo""):
+            os.mkfifo(targetpath)
+        else:
+            raise TarError, ""Fifo not supported by system""
+
+    def _makedev(self, tarinfo, targetpath):
+        """"""Make a character or block device called targetpath out of tarinfo.
+        """"""
+        if not hasattr(os, ""mknod""):
+            raise TarError, ""Special devices not supported by system""
+
+        mode = tarinfo.mode
+        if tarinfo.isblk():
+            mode |= stat.S_IFBLK
+        else:
+            mode |= stat.S_IFCHR
+
+        # This if statement should go away when python-2.3a0-devicemacros
+        # patch succeeds.
+        if hasattr(os, ""makedev""):
+            os.mknod(targetpath, mode,
+                     os.makedev(tarinfo.devmajor, tarinfo.devminor))
+        else:
+            os.mknod(targetpath, mode,
+                     tarinfo.devmajor, tarinfo.devminor)
+
+    def _makelink(self, tarinfo, targetpath):
+        """"""Make a (symbolic) link called targetpath out of tarinfo.
+           If it cannot be made (due to platform or failure), we try
+           to make a copy of the referenced file instead of a link.
+        """"""
+        linkpath = tarinfo.linkname
+        self._dbg(1, "" -> %s"" % linkpath)
+        try:
+            if tarinfo.issym():
+                os.symlink(linkpath, targetpath)
+            else:
+                linkpath = os.path.join(os.path.dirname(targetpath),
+                                        linkpath)
+                os.link(linkpath, targetpath)
+        except AttributeError:
+            linkpath = os.path.join(os.path.dirname(tarinfo.name),
+                                    tarinfo.linkname)
+            linkpath = normpath(linkpath)
+            try:
+                self._extract_member(self.getmember(linkpath), targetpath)
+            except (IOError, OSError, KeyError), e: #@UnusedVariable
+                linkpath = os.path.normpath(linkpath)
+                try:
+                    shutil.copy2(linkpath, targetpath)
+                except EnvironmentError, e: #@UnusedVariable
+                    raise TarError, ""Link could not be created""
+
+    def _chown(self, tarinfo, targetpath):
+        """"""Set owner of targetpath according to tarinfo.
+        """"""
+        if pwd and os.geteuid() == 0:
+            # We have to be root to do so.
+            try: g = gname2gid(tarinfo.gname)
+            except KeyError:
+                try:
+                    gid2gname(tarinfo.gid) # Make sure gid exists
+                    g = tarinfo.gid
+                except KeyError: g = os.getgid()
+            try: u = uname2uid(tarinfo.uname)
+            except KeyError:
+                try:
+                    uid2uname(tarinfo.uid) # Make sure uid exists
+                    u = tarinfo.uid
+                except KeyError: u = os.getuid()
+            try:
+                if tarinfo.issym() and hasattr(os, ""lchown""):
+                    os.lchown(targetpath, u, g)
+                else:
+                    os.chown(targetpath, u, g)
+            except EnvironmentError, e:
+                self._dbg(2, ""\ntarfile: (chown failed), %s `%s'""
+                             % (e.strerror, e.filename))
+
+    def _chmod(self, tarinfo, targetpath):
+        """"""Set file permissions of targetpath according to tarinfo.
+        """"""
+        try:
+            os.chmod(targetpath, tarinfo.mode)
+        except EnvironmentError, e:
+            self._dbg(2, ""\ntarfile: (chmod failed), %s `%s'""
+                         % (e.strerror, e.filename))
+
+    def _utime(self, tarinfo, targetpath):
+        """"""Set modification time of targetpath according to tarinfo.
+        """"""
+        try:
+            os.utime(targetpath, (tarinfo.mtime, tarinfo.mtime))
+        except EnvironmentError, e:
+            self._dbg(2, ""\ntarfile: (utime failed), %s `%s'""
+                         % (e.strerror, e.filename))
+
+    def _getmember(self, name, tarinfo=None):
+        """"""Find an archive member by name from bottom to top.
+           If tarinfo is given, it is used as the starting point.
+        """"""
+        if tarinfo is None:
+            end = len(self.members)
+        else:
+            end = self.members.index(tarinfo)
+
+        for i in xrange(end - 1, -1, -1):
+            if name == self.membernames[i]:
+                return self.members[i]
+
+    def _load(self):
+        """"""Read through the entire archive file and look for readable
+           members.
+        """"""
+        while 1:
+            tarinfo = self.next()
+            if tarinfo is None:
+                break
+        self._loaded = 1
+        return
+
+    def __iter__(self):
+        """"""Provide an iterator object.
+        """"""
+        if self._loaded:
+            return iter(self.members)
+        else:
+            return TarIter(self)
+
+    def _buftoinfo(self, buf):
+        """"""Transform a 512 byte block to a TarInfo instance.
+        """"""
+        tarinfo = TarInfo()
+        tarinfo.name = nts(buf[0:100])
+        tarinfo.mode = int(buf[100:107], 8)
+        tarinfo.uid = int(buf[108:115],8)
+        tarinfo.gid = int(buf[116:123],8)
+        tarinfo.size = long(buf[124:135], 8)
+        tarinfo.mtime = long(buf[136:147], 8)
+        # chksum stored as a six digit octal number with
+        # leading zeroes followed by a nul and then a space
+        tarinfo.chksum = int(buf[148:154], 8)
+        tarinfo.type = buf[156:157]
+        tarinfo.linkname = nts(buf[157:257])
+        tarinfo.uname = nts(buf[265:297])
+        tarinfo.gname = nts(buf[297:329])
+        try:
+            tarinfo.devmajor = int(buf[329:336], 8)
+            tarinfo.devminor = int(buf[337:344], 8)
+        except ValueError:
+            tarinfo.devmajor = tarinfo.devmajor = 0
+        tarinfo.prefix = buf[345:500]
+        if tarinfo.chksum != calc_chksum(buf):
+            self._dbg(1, ""tarfile: Bad Checksum\n"")
+        return tarinfo
+
+    def _proc_gnulong(self, tarinfo, type):
+        """"""Evaluate the blocks that hold a GNU longname
+           or longlink member.
+        """"""
+        name = None
+        linkname = None
+        #may be some sanity checking should be done here
+        #assert tarinfo.size < 1000 * BLOCKSIZE, ""Filename appears to be too long!""
+        buf = self.fileobj.read(BLOCKSIZE)
+        if not buf: return None
+        namesize = tarinfo.size - BLOCKSIZE
+        self.offset += BLOCKSIZE
+        # may be the whole name should be read with one operation?
+        while namesize > 0:
+            buf += self.fileobj.read(BLOCKSIZE)
+            if not buf: return None
+            self.offset += BLOCKSIZE
+            namesize -= BLOCKSIZE
+        if type == GNUTYPE_LONGNAME: name = nts(buf)
+        if type == GNUTYPE_LONGLINK: linkname = nts(buf)
+
+        buf = self.fileobj.read(BLOCKSIZE)
+        if not buf: return None
+        tarinfo = self._buftoinfo(buf)
+        if tarinfo.type in (GNUTYPE_LONGLINK, GNUTYPE_LONGNAME):
+            tarinfo = self._proc_gnulong(tarinfo, tarinfo.type)
+            if not tarinfo: return None
+        if name is not None:
+            tarinfo.name = name
+        if linkname is not None:
+            tarinfo.linkname = linkname
+        self.offset += BLOCKSIZE
+        return tarinfo
+
+
+
+    def _return_gnulong(self, name, type):
+        """"""Insert a GNU longname/longlink member into the archive.
+           It consists of a common tar header, with the length
+           of the longname as size, followed by a data block,
+           which contains the longname as a null terminated string.
+        """"""
+        tarinfo = TarInfo()
+        tarinfo.name = ""././@LongLink""
+        tarinfo.type = type
+        tarinfo.mode = 0
+        tarinfo.size = len(name)
+
+        residual = (tarinfo.size % BLOCKSIZE)
+        return ""%s%s%s"" % (tarinfo.getheader(), name,
+                           ""\0"" * ((BLOCKSIZE - residual) * (residual > 0)))
+
+    def _proc_sparse(self, tarinfo):
+        """"""Analyze a GNU sparse header plus extra headers.
+        """"""
+        buf = tarinfo.getheader()
+        sp = _ringbuffer()
+        pos = 386
+        lastpos = 0l
+        realpos = 0l
+        try:
+            # There are 4 possible sparse structs in the
+            # first header.
+            for i in range(4): #@UnusedVariable
+                offset = int(buf[pos:pos + 12], 8)
+                numbytes = int(buf[pos + 12:pos + 24], 8)
+                if offset > lastpos:
+                    sp.append(_hole(lastpos, offset - lastpos))
+                sp.append(_data(offset, numbytes, realpos))
+                realpos += numbytes
+                lastpos = offset + numbytes
+                pos += 24
+
+            isextended = ord(buf[482])
+            origsize = int(buf[483:495], 8)
+
+            # If the isextended flag is given,
+            # there are extra headers to process.
+            while isextended == 1:
+                buf = self.fileobj.read(BLOCKSIZE)
+                self.offset += BLOCKSIZE
+                pos = 0
+                for i in range(21): #@UnusedVariable
+                    offset = int(buf[pos:pos + 12], 8)
+                    numbytes = int(buf[pos + 12:pos + 24], 8)
+                    if offset > lastpos:
+                        sp.append(_hole(lastpos, offset - lastpos))
+                    sp.append(_data(offset, numbytes, realpos))
+                    realpos += numbytes
+                    lastpos = offset + numbytes
+                    pos += 24
+                isextended = ord(buf[504])
+        except ValueError:
+            pass
+        if lastpos < origsize:
+            sp.append(_hole(lastpos, origsize - lastpos))
+
+        tarinfo.sparse = sp
+        return origsize
+
+    def _dbg(self, level, msg):
+        if level <= self.debug:
+            sys.stdout.write(msg)
+# class TarFile
+
+class TarIter:
+    """"""Iterator Class.
+
+       for tarinfo in TarFile(...):
+           suite...
+    """"""
+
+    def __init__(self, tarfile):
+        """"""Construct a TarIter instance.
+        """"""
+        self.tarfile = tarfile
+    def __iter__(self):
+        """"""Return iterator object.
+        """"""
+        return self
+    def next(self):
+        """"""Return the next item using TarFile's next() method.
+           When all members have been read, set TarFile as _loaded.
+        """"""
+        tarinfo = self.tarfile.next()
+        if not tarinfo:
+            self.tarfile._loaded = 1
+            raise StopIteration
+        return tarinfo
+# class TarIter
+
+# Helper classes for sparse file support
+class _section:
+    """"""Base class for _data and _hole.
+    """"""
+    def __init__(self, offset, size):
+        self.offset = offset
+        self.size = size
+    def __contains__(self, offset):
+        return self.offset <= offset < self.offset + self.size
+
+class _data(_section):
+    """"""Represent a data section in a sparse file.
+    """"""
+    def __init__(self, offset, size, realpos):
+        _section.__init__(self, offset, size)
+        self.realpos = realpos
+
+class _hole(_section):
+    """"""Represent a hole section in a sparse file.
+    """"""
+    pass
+
+class _ringbuffer(list):
+    """"""Ringbuffer class which increases performance
+       over a regular list.
+    """"""
+    def __init__(self):
+        self.idx = 0
+    def find(self, offset):
+        idx = self.idx
+        while 1:
+            item = self[idx]
+            if offset in item:
+                break
+            idx += 1
+            if idx == len(self):
+                idx = 0
+            if idx == self.idx:
+                # End of File
+                return None
+        self.idx = idx
+        return item
+
+class _FileObject:
+    """"""File-like object for reading an archive member,
+       is returned by TarFile.extractfile().
+       Support for sparse files included.
+    """"""
+
+    def __init__(self, tarfile, tarinfo):
+        self.tarfile = tarfile
+        self.fileobj = tarfile.fileobj
+        self.name    = tarinfo.name
+        self.mode    = ""r""
+        self.closed  = 0
+        self.offset  = tarinfo.offset_data
+        self.size    = tarinfo.size
+        self.pos     = 0l
+        self.linebuffer = """"
+        if tarinfo.issparse():
+            self.sparse = tarinfo.sparse
+            self.read = self._readsparse
+        else:
+            self.read = self._readnormal
+
+    def readline(self, size=-1):
+        """"""Read a line with approx. size.
+           If size is negative, read a whole line.
+           readline() and read() must not be mixed up (!).
+        """"""
+        if size < 0:
+            size = sys.maxint
+
+        nl = self.linebuffer.find(""\n"")
+        if nl >= 0:
+            nl = min(nl, size)
+        else:
+            size -= len(self.linebuffer)
+            while nl < 0:
+                buf = self.read(min(size, 100))
+                if not buf:
+                    break
+                self.linebuffer += buf
+                size -= len(buf)
+                if size <= 0:
+                    break
+                nl = self.linebuffer.find(""\n"")
+            if nl == -1:
+                s = self.linebuffer
+                self.linebuffer = """"
+                return s
+        buf = self.linebuffer[:nl]
+        self.linebuffer = self.linebuffer[nl + 1:]
+        while buf[-1:] == ""\r"":
+            buf = buf[:-1]
+        return buf + ""\n""
+
+    def readlines(self):
+        """"""Return a list with all (following) lines.
+        """"""
+        result = []
+        while 1:
+            line = self.readline()
+            if not line: break
+            result.append(line)
+        return result
+
+    def _readnormal(self, size=None):
+        """"""Read operation for regular files.
+        """"""
+        if self.closed:
+            raise ValueError, ""I/O operation on closed file""
+        #self.fileobj.seek(self.offset + self.pos)
+        bytesleft = self.size - self.pos
+        if size is None:
+            bytestoread = bytesleft
+        else:
+            bytestoread = min(size, bytesleft)
+        self.pos += bytestoread
+        self.tarfile.offset += bytestoread
+        return self.fileobj.read(bytestoread)
+
+    def _readsparse(self, size=None):
+        """"""Read operation for sparse files.
+        """"""
+        if self.closed:
+            raise ValueError, ""I/O operation on closed file""
+
+        if size is None:
+            size = self.size - self.pos
+
+        data = """"
+        while size > 0:
+            buf = self._readsparsesection(size)
+            if not buf:
+                break
+            size -= len(buf)
+            data += buf
+        return data
+
+    def _readsparsesection(self, size):
+        """"""Read a single section of a sparse file.
+        """"""
+        section = self.sparse.find(self.pos)
+
+        if section is None:
+            return """"
+
+        toread = min(size, section.offset + section.size - self.pos)
+        if isinstance(section, _data):
+            realpos = section.realpos + self.pos - section.offset
+            self.pos += toread
+            self.fileobj.seek(self.offset + realpos)
+            return self.fileobj.read(toread)
+        else:
+            self.pos += toread
+            return ""\0"" * toread
+
+    def tell(self):
+        """"""Return the current file position.
+        """"""
+        return self.pos
+
+    def seek(self, pos, whence=0):
+        """"""Seek to a position in the file.
+        """"""
+        self.linebuffer = """"
+        if whence == 0:
+            self.pos = min(max(pos, 0), self.size)
+        if whence == 1:
+            if pos < 0:
+                self.pos = max(self.pos + pos, 0)
+            else:
+                self.pos = min(self.pos + pos, self.size)
+        if whence == 2:
+            self.pos = max(min(self.size + pos, self.size), 0)
+
+    def close(self):
+        """"""Close the file object.
+        """"""
+        self.closed = 1
+#class _FileObject
+
+#---------------------------------------------
+# zipfile compatible TarFile class
+#
+# for details consult zipfile's documentation
+#---------------------------------------------
+import cStringIO
+
+TAR_PLAIN = 0           # zipfile.ZIP_STORED
+TAR_GZIPPED = 8         # zipfile.ZIP_DEFLATED
+class TarFileCompat:
+    """"""TarFile class compatible with standard module zipfile's
+       ZipFile class.
+    """"""
+    def __init__(self, file, mode=""r"", compression=TAR_PLAIN):
+        if compression == TAR_PLAIN:
+            self.tarfile = open(file, mode)
+        elif compression == TAR_GZIPPED:
+            self.tarfile = gzopen(file, mode)
+        else:
+            raise ValueError, ""unknown compression constant""
+        if mode[0:1] == ""r"":
+            members = self.tarfile.getmembers()
+            for i in range(len(members)):
+                m = members[i]
+                m.filename = m.name
+                m.file_size = m.size
+                m.date_time = time.gmtime(m.mtime)[:6]
+    def namelist(self):
+        return map(lambda m: m.name, self.infolist())
+    def infolist(self):
+        return filter(lambda m: m.type in REGULAR_TYPES,
+                      self.tarfile.getmembers())
+    def printdir(self):
+        self.tarfile.list()
+    def testzip(self):
+        return
+    def getinfo(self, name):
+        return self.tarfile.getmember(name)
+    def read(self, name):
+        return self.tarfile.extractfile(self.tarfile.getmember(name)).read()
+    def write(self, filename, arcname=None, compress_type=None):
+        self.tarfile.add(filename, arcname)
+    def writestr(self, zinfo, bytes):
+        import calendar
+        zinfo.name = zinfo.filename
+        zinfo.size = zinfo.file_size
+        zinfo.mtime = calendar.timegm(zinfo.date_time)
+        self.tarfile.addfile(zinfo, cStringIO.StringIO(bytes))
+    def close(self):
+        self.tarfile.close()
+#class TarFileCompat
+
+if __name__ == ""__main__"":
+    # a ""light-weight"" implementation of GNUtar ;-)
+    usage = """"""
+Usage: %s [options] [files]
+
+-h      display this help message
+-c      create a tarfile
+-r      append to an existing archive
+-x      extract archive
+-t      list archive contents
+-f FILENAME
+        use archive FILENAME, else STDOUT (-c)
+-z      filter archive through gzip
+-C DIRNAME
+        with opt -x:     extract to directory DIRNAME
+        with opt -c, -r: put files to archive under DIRNAME
+-v      verbose output
+-q      quiet
+
+wildcards *, ?, [seq], [!seq] are accepted.
+    """""" % sys.argv[0]
+
+    import getopt, glob
+    try:
+        opts, args = getopt.getopt(sys.argv[1:], ""htcrzxf:C:qv"")
+    except getopt.GetoptError, e:
+        print
+        print ""ERROR:"", e
+        print usage
+        sys.exit(0)
+
+    file = None
+    mode = None
+    dir = None
+    comp = 0
+    debug = 0
+    for o, a in opts:
+        if o == ""-t"": mode = ""l""        # list archive
+        if o == ""-c"": mode = ""w""        # write to archive
+        if o == ""-r"": mode = ""a""        # append to archive
+        if o == ""-x"": mode = ""r""        # extract from archive
+        if o == ""-f"": file = a          # specify filename else use stdout
+        if o == ""-C"": dir = a           # change to dir
+        if o == ""-z"": comp = 1          # filter through gzip
+        if o == ""-v"": debug = 2         # verbose mode
+        if o == ""-q"": debug = 0         # quiet mode
+        if o == ""-h"":                   # help message
+            print usage
+            sys.exit(0)
+
+    if not mode:
+        print usage
+        sys.exit(0)
+
+    if comp:
+        func = gzopen
+    else:
+        func = open
+
+    if not file or file == ""-"":
+        if mode != ""w"":
+            print usage
+            sys.exit(0)
+        debug = 0
+        # If under Win32, set stdout to binary.
+        try:
+            import msvcrt
+            msvcrt.setmode(1, os.O_BINARY) #@UndefinedVariable
+        except ImportError:
+            pass
+        tarfile = func(""sys.stdout.tar"", mode, 9, sys.stdout)
+    else:
+        if mode == ""l"":
+            tarfile = func(file, ""r"")
+        else:
+            tarfile = func(file, mode)
+
+    tarfile.debug = debug
+
+    if mode == ""r"":
+        if dir is None:
+            dir = """"
+        for tarinfo in tarfile:
+            tarfile.extract(tarinfo, dir)
+    elif mode == ""l"":
+        tarfile.list(debug)
+    else:
+        for arg in args:
+            files = glob.glob(arg)
+            for f in files:
+                tarfile.add(f, dir)
+    tarfile.close()
+
+
+class TarFromIterator(TarFile):
+    """"""Readable tarfile-like object generated from iterator
+    """"""
+    # These various status numbers indicate what we are in the process
+    # of doing in the tarfile.
+    BEGIN = 0 # next step is to read tarinfo, write new header
+    MIDDLE_OF_FILE = 1 # in process of writing file data
+    END = 2 # end of data
+
+    # Buffer is added to in multiples of following
+    BUFFER_ADDLEN = 64 * 1024
+
+    def __init__(self, pair_iter):
+        """"""Construct a TarFromIterator instance.  pair_iter is an
+        iterator of (TarInfo, fileobj) objects, which fileobj should
+        be a file-like object opened for reading, or None.  The
+        fileobjs will be closed before the next element in the
+        iterator is read.
+        """"""
+        self.closed = None
+        self.name = None
+        self.mode = ""rb""
+        self.pair_iter = pair_iter
+
+        self.init_datastructures()
+        self.status = self.BEGIN
+        self.cur_tarinfo, self.cur_fileobj = None, None
+        self.cur_pos_in_fileobj = 0
+        self.buffer = """"
+        # holds current position as seen by reading client.  This is
+        # distinct from self.offset.
+        self.tar_iter_offset = 0
+
+    def seek(self, offset):
+        """"""Seek to current position.  Just read and discard some amount""""""
+        if offset < self.tar_iter_offset:
+            raise TarError(""Seeks in TarFromIterator must go forwards,\n""
+                           ""Instead asking for %s from %s"" %
+                           (offset, self.tar_iter_offset))
+        while offset - self.tar_iter_offset >= self.BUFFER_ADDLEN:
+            buf = self.read(self.BUFFER_ADDLEN)
+            if not buf: return # eof
+        self.read(offset - self.tar_iter_offset)
+
+    def read(self, length = -1):
+        """"""Return next length bytes, or everything if length < 0""""""
+        if length < 0:
+            while 1:
+                if not self._addtobuffer(): break
+            result = self.buffer
+            self.buffer = """"
+        else:
+            while len(self.buffer) < length:
+                if not self._addtobuffer(): break
+            # It's possible that length > len(self.buffer)
+            result = self.buffer[:length]
+            self.buffer = self.buffer[length:]
+        self.tar_iter_offset += len(result)
+        return result
+
+    def _addtobuffer(self):
+        """"""Write more data into the buffer.  Return None if at end""""""
+        if self.status == self.BEGIN:
+            # Just write headers into buffer
+            try: self.cur_tarinfo, self.cur_fileobj = self.pair_iter.next()
+            except StopIteration:
+                self._add_final()
+                self.status = self.END
+                return None
+
+            # Zero out tarinfo sizes for various file types
+            if self.cur_tarinfo.type in (LNKTYPE, SYMTYPE,
+                                         FIFOTYPE, CHRTYPE, BLKTYPE):
+                self.cur_tarinfo.size = 0l
+
+            full_headers = self._get_full_headers(self.cur_tarinfo)
+            self.buffer += full_headers
+            self.offset += len(full_headers)
+            assert len(full_headers) % BLOCKSIZE == 0
+
+            if self.cur_fileobj is None: # no data with header
+                self.status = self.BEGIN
+                self._finish_fileobj()
+            else:
+                self.status = self.MIDDLE_OF_FILE
+                self.cur_pos_in_fileobj = 0
+            return 1
+        elif self.status == self.MIDDLE_OF_FILE:
+            # Add next chunk of self.cur_fileobj to self.buffer
+            l = min(self.BUFFER_ADDLEN,
+                    self.cur_tarinfo.size - self.cur_pos_in_fileobj)
+            s = self.cur_fileobj.read(l)
+            self.cur_pos_in_fileobj += len(s)
+            if len(s) == 0:
+                if l != 0: raise IOError, ""end of file reached""
+                blocks, remainder = divmod(self.cur_tarinfo.size, BLOCKSIZE)
+                if remainder > 0:
+                    self.buffer += ""\0"" * (BLOCKSIZE - remainder)
+                    blocks += 1
+                self.cur_fileobj.close()
+                self.offset += blocks * BLOCKSIZE
+                self._finish_fileobj()
+                self.status = self.BEGIN
+            else: self.buffer += s
+            return 1
+        elif self.status == self.END: return None
+        assert 0
+
+    def _finish_fileobj(self):
+        """"""Update some variables when done writing fileobj""""""
+        return # Skip saving tarinfo information to save memory
+        self.members.append(self.cur_tarinfo)
+        self.membernames.append(self.cur_tarinfo.name)
+        self.chunks.append(self.offset)
+
+    def _add_final(self):
+        """"""Add closing footer to buffer""""""
+        blocks, remainder = divmod(self.offset, RECORDSIZE) #@UnusedVariable
+        if remainder > 0: self.buffer += ""\0"" * (RECORDSIZE - remainder)
+
+    def close(self):
+        """"""Close file obj""""""
+        assert not self.closed
+        self.closed = 1
+
+
+def uid2uname(uid):
+    """"""Return uname of uid, or raise KeyError if none""""""
+    if uid_dict is None: set_pwd_dict()
+    return uid_dict[uid]
+
+def uname2uid(uname):
+    """"""Return uid of given uname, or raise KeyError if none""""""
+    if uname_dict is None: set_pwd_dict()
+    return uname_dict[uname]
+
+def set_pwd_dict():
+    """"""Set global pwd caching dictionaries uid_dict and uname_dict""""""
+    global uid_dict, uname_dict
+    assert uid_dict is None and uname_dict is None and pwd
+    uid_dict = {}; uname_dict = {}
+    for entry in pwd.getpwall():
+        uname = entry[0]; uid = entry[2]
+        uid_dict[uid] = uname
+        uname_dict[uname] = uid
+
+def gid2gname(gid):
+    """"""Return group name of gid, or raise KeyError if none""""""
+    if gid_dict is None: set_grp_dict()
+    return gid_dict[gid]
+
+def gname2gid(gname):
+    """"""Return gid of given group name, or raise KeyError if none""""""
+    if gname_dict is None: set_grp_dict()
+    return gname_dict[gname]
+
+def set_grp_dict():
+    global gid_dict, gname_dict
+    assert gid_dict is None and gname_dict is None and grp
+    gid_dict = {}; gname_dict = {}
+    for entry in grp.getgrall():
+        gname = entry[0]; gid = entry[2]
+        gid_dict[gid] = gname
+        gname_dict[gname] = gid
+",5.462278000000001
+python-3ae818aa708bccf8e17d3e9847a921477e1cc1823c2b32fa090c8c28aa77ea49,Python,7.2075763,"import warnings
+
+
+_registry = (
+    {
+        'id': '5Walk-v0',
+        'entry_point': 'gym_classics.envs.linear_walks:Walk5'
+    },
+    {
+        'id': '19Walk-v0',
+        'entry_point': 'gym_classics.envs.linear_walks:Walk19'
+    },
+    {
+        'id': 'ClassicGridworld-v0',
+        'entry_point': 'gym_classics.envs.classic_gridworld:ClassicGridworld'
+    },
+    {
+        'id': 'CliffWalk-v0',
+        'entry_point': 'gym_classics.envs.cliff_walk:CliffWalk'
+    },
+    {
+        'id': 'DynaMaze-v0',
+        'entry_point': 'gym_classics.envs.dyna_maze:DynaMaze',
+    },
+    {
+        'id': 'FourRooms-v0',
+        'entry_point': 'gym_classics.envs.four_rooms:FourRooms',
+    },
+    {
+        'id': 'JacksCarRental-v0',
+        'entry_point': 'gym_classics.envs.jacks_car_rental:JacksCarRental',
+        'max_episode_steps': 100
+    },
+    {
+        'id': 'JacksCarRentalModified-v0',
+        'entry_point': 'gym_classics.envs.jacks_car_rental:JacksCarRentalModified',
+        'max_episode_steps': 100,
+    },
+    # {
+    #     'id': 'Racetrack1-v0',
+    #     'entry_point': 'gym_classics.envs.racetracks:Racetrack1',
+    # },
+    # {
+    #     'id': 'Racetrack2-v0',
+    #     'entry_point': 'gym_classics.envs.racetracks:Racetrack2',
+    # },
+    {
+        'id': 'SparseGridworld-v0',
+        'entry_point': 'gym_classics.envs.sparse_gridworld:SparseGridworld',
+    },
+    {
+        'id': 'WindyGridworld-v0',
+        'entry_point': 'gym_classics.envs.windy_gridworld:WindyGridworld',
+    },
+    {
+        'id': 'WindyGridworldKings-v0',
+        'entry_point': 'gym_classics.envs.windy_gridworld:WindyGridworldKings',
+    },
+    {
+        'id': 'WindyGridworldKingsNoOp-v0',
+        'entry_point': 'gym_classics.envs.windy_gridworld:WindyGridworldKingsNoOp',
+    },
+    {
+        'id': 'WindyGridworldKingsStochastic-v0',
+        'entry_point': 'gym_classics.envs.windy_gridworld:WindyGridworldKingsStochastic',
+    }
+)
+
+
+_backend = None
+
+def register(backend='gym'):
+    global _backend
+    if _backend is not None:
+        warnings.warn(""gym-classics environments were already registered for {}; ""
+                      ""additional calls to `register()` are ignored."".format(_backend))
+        return
+
+    assert backend in {'gym', 'gymnasium'}
+    _backend = backend
+
+    if backend == 'gym':
+        import gym
+        register = gym.envs.register
+    elif backend == 'gymnasium':
+        import gymnasium
+        register = gymnasium.register
+
+    for kwargs in _registry:
+        register(**kwargs)
+",5.462278000000001
+python-852b221065a129da35aa0276b51eb1d3c35ce4551787190ab896c3c17ed49669,Python,5.7972903,"import os
+for subdir, dirs, files in os.walk("".""):
+    for f in files:
+        print os.path.splitext(f)[1]
+",5.462278000000001
+python-8dcbb0d481814043093b19b6126f83067cc80b7e504b4b0c8eaf76b9e31fedc9,Python,5.7801747,"'''
+Created on April 29, 2013
+
+@package: frontline
+@copyright: 2013 Sourcefabric o.p.s.
+@license: http://www.gnu.org/licenses/gpl-3.0.txt
+@author: Martin Saturka
+
+APIs package.
+'''
+",5.462278000000001
+ruby-ad7f8bb65b636a815b785c3d1dbfd9fabdad767dac77e7c8c005811e6816471b,Ruby,6.217624,"module JsDuck
+  module Categories
+
+    # Automatically divides all available classes into categories
+    class Auto
+      def initialize(relations)
+        @relations = relations
+      end
+
+      # Performs the generation
+      def generate
+        # list names of all public classes
+        class_names = @relations.to_a.find_all {|cls| !cls[:private] }.map {|cls| cls[:name] }
+
+        # divide classes into top-level categories by namespace
+        categories = categorize(class_names)
+
+        # in each category, create sub-categories
+        categories.each_pair do |ns, classes|
+          categories[ns] = categorize(classes, 1)
+        end
+
+        # Turn categories hash into array, sort everything
+        categories_array = []
+        categories.each_pair do |ns, groups|
+          groups_array = []
+          groups.each_pair do |gns, classes|
+            groups_array << {
+              ""name"" => gns,
+              ""classes"" => classes.sort
+            }
+          end
+          groups_array.sort! {|a, b| cat_compare(a, b) }
+          categories_array << {
+            ""name"" => ns,
+            ""groups"" => groups_array
+          }
+        end
+        categories_array.sort! {|a, b| cat_compare(a, b) }
+
+        return categories_array
+      end
+
+      # Divides classes into categories by namespace.  Collapses
+      # categories having only one class into a category ""Others...""
+      def categorize(class_names, level=0)
+        categories = {}
+        class_names.each do |name|
+          ns = name.split(/\./)[level] || name.split(/\./)[0]
+          categories[ns] = [] unless categories[ns]
+          categories[ns] << name
+        end
+
+        globals = []
+        categories.each_pair do |ns, classes|
+          if classes.length == 1
+            globals << classes[0]
+            categories.delete(ns)
+          end
+        end
+        if globals.length > 0
+          categories[""Others...""] = globals
+        end
+
+        categories
+      end
+
+      # Comparison function for sorting categories that always places
+      # ""Others..."" category at the end.
+      def cat_compare(a, b)
+        if a[""name""] == ""Others...""
+          1
+        elsif b[""name""] == ""Others...""
+          -1
+        else
+          a[""name""] <=> b[""name""]
+        end
+      end
+
+    end
+
+  end
+end
+",5.462278000000001
+rust-83305d134d78560014cb70ba407a89aba7469b799d861c6d870910d2b3937435,Rust,7.8581963,"// X86 registers
+#[repr(C)]
+#[derive(PartialEq, Debug, Clone, Copy)]
+#[allow(clippy::upper_case_acronyms, non_camel_case_types)]
+pub enum RegisterX86 {
+    INVALID = 0,
+    AH = 1,
+    AL = 2,
+    AX = 3,
+    BH = 4,
+    BL = 5,
+    BP = 6,
+    BPL = 7,
+    BX = 8,
+    CH = 9,
+    CL = 10,
+    CS = 11,
+    CX = 12,
+    DH = 13,
+    DI = 14,
+    DIL = 15,
+    DL = 16,
+    DS = 17,
+    DX = 18,
+    EAX = 19,
+    EBP = 20,
+    EBX = 21,
+    ECX = 22,
+    EDI = 23,
+    EDX = 24,
+    EFLAGS = 25,
+    EIP = 26,
+    ES = 28,
+    ESI = 29,
+    ESP = 30,
+    FPSW = 31,
+    FS = 32,
+    GS = 33,
+    IP = 34,
+    RAX = 35,
+    RBP = 36,
+    RBX = 37,
+    RCX = 38,
+    RDI = 39,
+    RDX = 40,
+    RIP = 41,
+    RSI = 43,
+    RSP = 44,
+    SI = 45,
+    SIL = 46,
+    SP = 47,
+    SPL = 48,
+    SS = 49,
+    CR0 = 50,
+    CR1 = 51,
+    CR2 = 52,
+    CR3 = 53,
+    CR4 = 54,
+    CR8 = 58,
+    DR0 = 66,
+    DR1 = 67,
+    DR2 = 68,
+    DR3 = 69,
+    DR4 = 70,
+    DR5 = 71,
+    DR6 = 72,
+    DR7 = 73,
+    FP0 = 82,
+    FP1 = 83,
+    FP2 = 84,
+    FP3 = 85,
+    FP4 = 86,
+    FP5 = 87,
+    FP6 = 88,
+    FP7 = 89,
+    K0 = 90,
+    K1 = 91,
+    K2 = 92,
+    K3 = 93,
+    K4 = 94,
+    K5 = 95,
+    K6 = 96,
+    K7 = 97,
+    MM0 = 98,
+    MM1 = 99,
+    MM2 = 100,
+    MM3 = 101,
+    MM4 = 102,
+    MM5 = 103,
+    MM6 = 104,
+    MM7 = 105,
+    R8 = 106,
+    R9 = 107,
+    R10 = 108,
+    R11 = 109,
+    R12 = 110,
+    R13 = 111,
+    R14 = 112,
+    R15 = 113,
+    ST0 = 114,
+    ST1 = 115,
+    ST2 = 116,
+    ST3 = 117,
+    ST4 = 118,
+    ST5 = 119,
+    ST6 = 120,
+    ST7 = 121,
+    XMM0 = 122,
+    XMM1 = 123,
+    XMM2 = 124,
+    XMM3 = 125,
+    XMM4 = 126,
+    XMM5 = 127,
+    XMM6 = 128,
+    XMM7 = 129,
+    XMM8 = 130,
+    XMM9 = 131,
+    XMM10 = 132,
+    XMM11 = 133,
+    XMM12 = 134,
+    XMM13 = 135,
+    XMM14 = 136,
+    XMM15 = 137,
+    XMM16 = 138,
+    XMM17 = 139,
+    XMM18 = 140,
+    XMM19 = 141,
+    XMM20 = 142,
+    XMM21 = 143,
+    XMM22 = 144,
+    XMM23 = 145,
+    XMM24 = 146,
+    XMM25 = 147,
+    XMM26 = 148,
+    XMM27 = 149,
+    XMM28 = 150,
+    XMM29 = 151,
+    XMM30 = 152,
+    XMM31 = 153,
+    YMM0 = 154,
+    YMM1 = 155,
+    YMM2 = 156,
+    YMM3 = 157,
+    YMM4 = 158,
+    YMM5 = 159,
+    YMM6 = 160,
+    YMM7 = 161,
+    YMM8 = 162,
+    YMM9 = 163,
+    YMM10 = 164,
+    YMM11 = 165,
+    YMM12 = 166,
+    YMM13 = 167,
+    YMM14 = 168,
+    YMM15 = 169,
+    YMM16 = 170,
+    YMM17 = 171,
+    YMM18 = 172,
+    YMM19 = 173,
+    YMM20 = 174,
+    YMM21 = 175,
+    YMM22 = 176,
+    YMM23 = 177,
+    YMM24 = 178,
+    YMM25 = 179,
+    YMM26 = 180,
+    YMM27 = 181,
+    YMM28 = 182,
+    YMM29 = 183,
+    YMM30 = 184,
+    YMM31 = 185,
+    ZMM0 = 186,
+    ZMM1 = 187,
+    ZMM2 = 188,
+    ZMM3 = 189,
+    ZMM4 = 190,
+    ZMM5 = 191,
+    ZMM6 = 192,
+    ZMM7 = 193,
+    ZMM8 = 194,
+    ZMM9 = 195,
+    ZMM10 = 196,
+    ZMM11 = 197,
+    ZMM12 = 198,
+    ZMM13 = 199,
+    ZMM14 = 200,
+    ZMM15 = 201,
+    ZMM16 = 202,
+    ZMM17 = 203,
+    ZMM18 = 204,
+    ZMM19 = 205,
+    ZMM20 = 206,
+    ZMM21 = 207,
+    ZMM22 = 208,
+    ZMM23 = 209,
+    ZMM24 = 210,
+    ZMM25 = 211,
+    ZMM26 = 212,
+    ZMM27 = 213,
+    ZMM28 = 214,
+    ZMM29 = 215,
+    ZMM30 = 216,
+    ZMM31 = 217,
+    R8B = 218,
+    R9B = 219,
+    R10B = 220,
+    R11B = 221,
+    R12B = 222,
+    R13B = 223,
+    R14B = 224,
+    R15B = 225,
+    R8D = 226,
+    R9D = 227,
+    R10D = 228,
+    R11D = 229,
+    R12D = 230,
+    R13D = 231,
+    R14D = 232,
+    R15D = 233,
+    R8W = 234,
+    R9W = 235,
+    R10W = 236,
+    R11W = 237,
+    R12W = 238,
+    R13W = 239,
+    R14W = 240,
+    R15W = 241,
+    IDTR = 242,
+    GDTR = 243,
+    LDTR = 244,
+    TR = 245,
+    FPCW = 246,
+    FPTAG = 247,
+    MSR = 248,
+    MXCSR = 249,
+    FS_BASE = 250,
+    GS_BASE = 251,
+    FLAGS = 252,
+    RFLAGS = 253,
+    FIP = 254,
+    FCS = 255,
+    FDP = 256,
+    FDS = 257,
+    FOP = 258,
+    ENDING = 259,
+}
+
+impl From<RegisterX86> for i32 {
+    fn from(r: RegisterX86) -> Self {
+        r as i32
+    }
+}
+
+#[repr(C)]
+#[derive(PartialEq, Debug, Clone, Copy)]
+#[allow(clippy::upper_case_acronyms)]
+pub enum InsnX86 {
+    IN = 218,
+    OUT = 500,
+    SYSCALL = 699,
+    SYSENTER = 700,
+    RET = 151,
+}
+
+#[repr(C)]
+#[derive(PartialEq, Debug, Clone, Copy)]
+#[allow(clippy::upper_case_acronyms)]
+pub enum InsnSysX86 {
+    SYSCALL = InsnX86::SYSCALL as isize,
+    SYSENTER = InsnX86::SYSENTER as isize,
+}
+
+#[repr(C)]
+#[derive(PartialEq, Debug, Clone, Copy)]
+pub struct X86Mmr {
+    pub selector: u64,
+    pub base: u64,
+    pub limit: u32,
+    pub flags: u32,
+}
+",5.462278000000001
