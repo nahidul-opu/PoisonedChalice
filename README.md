@@ -13,6 +13,12 @@ pip install -r requirements.txt -r requirements-tree-sitter.txt
 
 `requirements-tree-sitter.txt` holds the tree-sitter parsers for the SERSEM token weights (`utilities/token_weights.py`, the `weighted_pool` feature). On a cluster that cannot build them, install them as in [Tree-sitter on a cluster](#tree-sitter-on-a-cluster).
 
+LibAUC is needed only for the pAUC training losses of `learned_attack_model` (`train.loss` = `"pauc"` or `"bce+pauc"`). Install it without its dependencies, which are unpinned and would otherwise pull in a different torch and many unused packages (`libauc.losses` needs only torch and numpy), in the Mac `.venv` and the cluster `.venv-hpc`:
+
+```bash
+pip install --no-deps libauc==2.0.1
+```
+
 Copy `config.example.json` to `config.json` (gitignored) and fill it in:
 
 ```bash
