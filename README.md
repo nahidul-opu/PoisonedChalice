@@ -1,6 +1,8 @@
-# Deep White-Box Membership Inference for Code Language Models
+# Multi-Layer Hybrid Features for White-Box Membership Inference on Code Language Models
 
-This repository holds the code and results for a membership inference attack (MIA) on code language models, built for the [Poisoned Chalice 2027](https://poisoned-chalice.org) competition (ICSE 2027). The attack gets white-box access to a code LLM and one source file. It outputs a score: the higher the score, the more likely the file was in the model's training data. One use is auditing whether public code was used for training without consent.
+*Course project for COMP 7950: Deep Learning, University of Manitoba. Instructor: Dr. Christopher Henry.*
+
+This repository holds the code and results for a membership inference attack (MIA) on code language models. It is built on the task and data of the [Poisoned Chalice 2027](https://poisoned-chalice.org) competition (ICSE 2027). Given white-box access to a code LLM and one source file, the attack outputs a score: the higher the score, the more likely the file was in the model's training data. One use is auditing whether public code was used for training without consent.
 
 **Target model:** `bigcode/starcoder2-3b`.
 **Data:** [`Poisoned-Chalice/ICSE-2027-public`](https://huggingface.co/datasets/Poisoned-Chalice/ICSE-2027-public), in Go, Java, Python, Ruby and Rust. Members come from The Stack v2 and non-members from The Heap.
