@@ -11,3 +11,5 @@ filelock
 # utilities/token_weights.py: tree-sitter is in requirements-tree-sitter.txt (see README);
 # pyenchant is optional and also needs the enchant C library
 pyenchant==3.3.0
+codebleu
+sentence-transformers
