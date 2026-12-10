@@ -595,4 +595,4 @@ It needs no GPU. It reads SL1's validation score file from `submission/` and the
 
 ---
 
-<sub>**Acknowledgement:** Claude Code was used to automate and generate some parts of the repo, for example configs, logging and Slurm resume logic.</sub>
+<sub>**Acknowledgement:** Claude Code was used to automate and generate some parts of the repo, for example, configs, logging, Slurm resume logic, polishing readme.</sub>
