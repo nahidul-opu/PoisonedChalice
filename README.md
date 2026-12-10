@@ -196,11 +196,11 @@ Unpack each archive at the path shown, from the project root. The feature stores
 
 | Archive | Size | Unpack to | Needed for | Link |
 |---|---|---|---|---|
-| Attack models (SL1, SL2, SL5, SL7) | ~1 GB | `Output/AttackModels/bigcode_starcoder2-3b/learned_attack_model/` | re-scoring without training | _TODO_ |
-| Hidden feature store | ~56 GB | `.features_pooled/bigcode_starcoder2-3b/` | training any attack model | _TODO_ |
-| Logit-lens feature store | ~13 GB | `.features_lens/bigcode_starcoder2-3b/` | configs with logit-lens scalars (e.g. SL2) | _TODO_ |
-| Block-change feature store | _TODO_ | `.features_block_change/bigcode_starcoder2-3b/` | configs with `norm_mean`/`step_mean`/`cos_mean` (e.g. SL2) | _TODO_ |
-| Split id files | 5 MB | `.cache/splits/` | everything with partitions (or build them, above) | _TODO_ |
+| Attack models (SL1, SL2, SL5, SL7) | ~1 GB | `Output/AttackModels/bigcode_starcoder2-3b/learned_attack_model/` | re-scoring without training | [AttackModels.zip](https://huggingface.co/datasets/opu-nahidul/COMP_7950_PC/resolve/main/AttackModels.zip) |
+| Hidden feature store | ~56 GB | `.features_pooled/bigcode_starcoder2-3b/` | training any attack model | [features_pooled.tar.gz](https://huggingface.co/datasets/opu-nahidul/COMP_7950_PC/resolve/main/features_pooled.tar.gz) |
+| Logit-lens feature store | ~13 GB | `.features_lens/bigcode_starcoder2-3b/` | configs with logit-lens scalars (e.g. SL2) | [features_lens.zip](https://huggingface.co/datasets/opu-nahidul/COMP_7950_PC/resolve/main/features_lens.zip) |
+| Block-change feature store | _TODO_ | `.features_block_change/bigcode_starcoder2-3b/` | configs with `norm_mean`/`step_mean`/`cos_mean` (e.g. SL2) | [features_block_change.zip](https://huggingface.co/datasets/opu-nahidul/COMP_7950_PC/resolve/main/features_block_change.zip) |
+| Split id files | 5 MB | `.cache/splits/` | everything with partitions (or build them, above) | [splits.zip](https://huggingface.co/datasets/opu-nahidul/COMP_7950_PC/resolve/main/splits.zip) |
 
 ---
 
