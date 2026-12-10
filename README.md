@@ -592,3 +592,7 @@ The method and architecture diagrams in `Output/Figures/` (`overall_methodology.
 `Qualitative.ipynb` looks at the files SL1 gets wrong. On the labelled validation rows (test), it takes the 1%-FPR threshold and lists the false positives (non-members scored above it) and true positives, with their source code. It writes the false positives, sorted by language and score, to `Output/Analysis/FalsePositives.csv`. The last cells print individual false positives next to similar training files (`code_of(sample_id, split="train")`), to compare them by eye.
 
 It needs no GPU. It reads SL1's validation score file from `submission/` and the dataset from `cache_dir`. To look at another attack, pass its score-file name to `fp_tp_code(...)`.
+
+---
+
+<sub>**Acknowledgement:** Claude Code was used to automate and generate some parts of the repo, for example configs, logging and Slurm resume logic.</sub>
