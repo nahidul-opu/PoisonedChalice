@@ -192,16 +192,15 @@ python -m utilities.splits              # writes missing files; reports "up to d
 ```
 
 ### Downloads
-Unpack each archive at the path shown, from the project root. The feature stores hold only the chunk folders (`fit_all`, `dev_all`, `validation_all`). The `derived/` step-difference caches are rebuilt on first use.
+All archives are in the Hugging Face dataset [`opu-nahidul/COMP_7950_PC`](https://huggingface.co/datasets/opu-nahidul/COMP_7950_PC). Each one holds its top folder, so unpack it in the folder shown and it lands at the path from [Folder structure](#1-folder-structure). 
 
-| Archive | Size | Unpack to | Needed for | Link |
+| Archive | Download | Contains | Unpack in | Needed for |
 |---|---|---|---|---|
-| Attack models (SL1, SL2, SL5, SL7) | ~1 GB | `Output/AttackModels/bigcode_starcoder2-3b/learned_attack_model/` | re-scoring without training | [AttackModels.zip](https://huggingface.co/datasets/opu-nahidul/COMP_7950_PC/resolve/main/AttackModels.zip) |
-| Hidden feature store | ~56 GB | `.features_pooled/bigcode_starcoder2-3b/` | training any attack model | [features_pooled.tar.gz](https://huggingface.co/datasets/opu-nahidul/COMP_7950_PC/resolve/main/features_pooled.tar.gz) |
-| Logit-lens feature store | ~13 GB | `.features_lens/bigcode_starcoder2-3b/` | configs with logit-lens scalars (e.g. SL2) | [features_lens.zip](https://huggingface.co/datasets/opu-nahidul/COMP_7950_PC/resolve/main/features_lens.zip) |
-| Block-change feature store | _TODO_ | `.features_block_change/bigcode_starcoder2-3b/` | configs with `norm_mean`/`step_mean`/`cos_mean` (e.g. SL2) | [features_block_change.zip](https://huggingface.co/datasets/opu-nahidul/COMP_7950_PC/resolve/main/features_block_change.zip) |
-| Split id files | 5 MB | `.cache/splits/` | everything with partitions (or build them, above) | [splits.zip](https://huggingface.co/datasets/opu-nahidul/COMP_7950_PC/resolve/main/splits.zip) |
-
+| [AttackModels.zip](https://huggingface.co/datasets/opu-nahidul/COMP_7950_PC/resolve/main/AttackModels.zip) | ~1 GB | `AttackModels/bigcode_starcoder2-3b/learned_attack_model/SL{1,2,5,7}_…` | `Output/` | re-scoring without training |
+| [features_pooled.tar.gz](https://huggingface.co/datasets/opu-nahidul/COMP_7950_PC/resolve/main/features_pooled.tar.gz) | ~52 GB | `.features_pooled/bigcode_starcoder2-3b/` | project root | training any attack model |
+| [features_lens.zip](https://huggingface.co/datasets/opu-nahidul/COMP_7950_PC/resolve/main/features_lens.zip) | ~11 GB | `.features_lens/bigcode_starcoder2-3b/` | project root | configs with logit-lens scalars (e.g. SL2) |
+| [features_block_change.zip](https://huggingface.co/datasets/opu-nahidul/COMP_7950_PC/resolve/main/features_block_change.zip) | ~15 GB | `.features_block_change/bigcode_starcoder2-3b/` | project root | configs with `norm_mean`/`step_mean`/`cos_mean` (e.g. SL2) |
+| [splits.zip](https://huggingface.co/datasets/opu-nahidul/COMP_7950_PC/resolve/main/splits.zip) | ~5 MB | `splits/*_seed42.csv` | `.cache/` | everything with partitions (or build them, above) |
 ---
 
 ## 3. Slurm setup
